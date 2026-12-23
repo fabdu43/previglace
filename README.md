@@ -20,6 +20,17 @@ son business plan et son dossier banque, avec un coach IA qui challenge les chif
 
 Les références métier (`src/engine/references.ts`) sont des **valeurs d'exemple** à remplacer par celles de Fabien.
 
+## Comptes clients et paiement
+
+- **Supabase** : inscription, connexion, mot de passe oublié, un projet par client enregistré automatiquement,
+  sécurité par client (chaque client ne voit que ses données). Schéma : `supabase/migrations/0001_comptes_projets_acces.sql`.
+- **Stripe** : forfait unique en 1 fois, ou en 3 fois (abonnement mensuel arrêté automatiquement après la 3e échéance),
+  codes promo, facture automatique, case CGV et renonciation au droit de rétractation (L221-28).
+  Le webhook `/api/stripe/webhook` ouvre l'accès pour `DUREE_ACCES_MOIS` mois (12 par défaut) et le ferme après un remboursement.
+- Sans variables Supabase, le site tourne en **mode démo** (pas de compte, projet gardé dans le navigateur).
+
+Variables à renseigner : voir `.env.example`. Mise en place pas à pas : `MISE-EN-LIGNE.md`.
+
 ## Lancer en local
 
 ```bash
@@ -32,8 +43,8 @@ Pour l'assistant IA, définir `ANTHROPIC_API_KEY` dans `.env.local`.
 
 ## Prochaines étapes
 
-1. Comptes clients et sauvegarde en base (Supabase, hébergement UE) ; aujourd'hui le projet est gardé dans le navigateur.
-2. Paiement Stripe (1 fois / 3 fois), factures, CGV avec renonciation au droit de rétractation.
+1. Mise en ligne sur previglace.fr et tests de paiement de bout en bout (mode test Stripe).
+2. CGV, mentions légales et politique de confidentialité définitives (trame dans `/cgv`).
 3. Entretien guidé par blocs avec l'IA, qui remplit les hypothèses.
 4. Export PDF côté serveur et export Excel.
 5. Espace administrateur pour que Fabien modifie les références métier.

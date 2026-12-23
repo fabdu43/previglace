@@ -1,53 +1,28 @@
-'use client';
-import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { Assistant } from '@/components/Assistant';
-import { Coach } from '@/components/Coach';
-import { Dossier } from '@/components/Dossier';
-import { Hypotheses } from '@/components/Hypotheses';
-import { Previsionnel } from '@/components/Previsionnel';
-import { calculer, controlesBanquier, diagnostic } from '@/engine';
-import { useProjet } from '@/lib/useProjet';
+import { redirect } from 'next/navigation';
+import { Espace } from '@/components/Espace';
+import { projetExemple } from '@/engine';
+import { utilisateurEtAcces } from '@/lib/accesServeur';
+import { modeDemo } from '@/lib/config';
+import { supabaseServeur } from '@/lib/supabase/server';
+import { completerProjet } from '@/lib/projet';
 
-const ONGLETS = [
-  ['previsionnel', 'Prévisionnel'],
-  ['hypotheses', 'Mes hypothèses'],
-  ['coach', 'Coach : mois difficiles'],
-  ['assistant', 'Poser une question'],
-  ['dossier', 'Dossier banque'],
-] as const;
+export const metadata = { title: 'Mon espace · PréviGlace' };
 
-type Onglet = (typeof ONGLETS)[number][0];
+export default async function Page() {
+  if (modeDemo) return <Espace />;
 
-export default function Espace() {
-  const { projet, setProjet, maj, reinitialiser } = useProjet();
-  const [onglet, setOnglet] = useState<Onglet>('previsionnel');
-  const r = useMemo(() => calculer(projet), [projet]);
-  const alertes = useMemo(() => controlesBanquier(projet, r), [projet, r]);
-  const d = useMemo(() => diagnostic(projet, r), [projet, r]);
+  const { userId, acces } = await utilisateurEtAcces();
+  if (!userId) redirect('/connexion?suite=/app');
+  if (!acces.ok) redirect('/paiement');
 
-  return (
-    <>
-      <header className="top">
-        <div className="wrap">
-          <Link href="/" className="logo">Prévi<span>Glace</span></Link>
-          <span className="mut small">{projet.nom}</span>
-          <span className="spacer" />
-          <button type="button" className="btn sec sm noprint" onClick={() => { if (confirm('Revenir au projet d’exemple ? Tes modifications seront perdues.')) reinitialiser(); }}>
-            Revenir à l’exemple
-          </button>
-        </div>
-      </header>
-      <main className="wrap" style={{ paddingBottom: 60 }}>
-        <nav className="tabs" aria-label="Sections">
-          {ONGLETS.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k} onClick={() => setOnglet(k)}>{l}</button>)}
-        </nav>
-        {onglet === 'previsionnel' && <Previsionnel projet={projet} maj={maj} r={r} alertes={alertes} />}
-        {onglet === 'hypotheses' && <Hypotheses projet={projet} maj={maj} />}
-        {onglet === 'coach' && <Coach projet={projet} setProjet={setProjet} r={r} d={d} />}
-        {onglet === 'assistant' && <Assistant projet={projet} />}
-        {onglet === 'dossier' && <Dossier projet={projet} maj={maj} r={r} alertes={alertes} d={d} />}
-      </main>
-    </>
-  );
+  const supabase = await supabaseServeur();
+  let { data: ligne } = await supabase.from('projets').select('id, donnees').eq('user_id', userId).order('created_at').limit(1).maybeSingle();
+  if (!ligne) {
+    // Premier passage : on part du projet d'exemple, que le client remplace par ses chiffres.
+    const projet = projetExemple();
+    const { data, error } = await supabase.from('projets').insert({ user_id: userId, nom: projet.nom, donnees: projet }).select('id, donnees').single();
+    if (error || !data) throw new Error('Création du projet impossible');
+    ligne = data;
+  }
+  return <Espace enLigne={{ id: ligne.id, projet: completerProjet(ligne.donnees) }} expireLe={acces.expireLe.toISOString()} />;
 }

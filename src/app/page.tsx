@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { modeDemo } from '@/lib/config';
 
 export default function Accueil() {
   return (
@@ -7,7 +8,14 @@ export default function Accueil() {
         <div className="wrap">
           <Link href="/" className="logo">Prévi<span>Glace</span></Link>
           <span className="spacer" />
-          <Link href="/app" className="btn sm">Ouvrir mon espace</Link>
+          {modeDemo ? (
+            <Link href="/app" className="btn sm">Ouvrir mon espace</Link>
+          ) : (
+            <>
+              <Link href="/connexion" className="btn sec sm">Me connecter</Link>
+              <Link href="/inscription" className="btn sm">Créer mon compte</Link>
+            </>
+          )}
         </div>
       </header>
       <main className="wrap">
@@ -19,7 +27,7 @@ export default function Accueil() {
             un business plan et un dossier prêt à présenter à ton banquier.
           </p>
           <div className="row" style={{ marginTop: 20 }}>
-            <Link href="/app" className="btn">Voir l’exemple « Les Glaces de Léa »</Link>
+            <Link href={modeDemo ? '/app' : '/inscription'} className="btn">{modeDemo ? 'Voir l’exemple « Les Glaces de Léa »' : 'Commencer mon dossier'}</Link>
           </div>
         </section>
         <section className="grid g3" style={{ paddingBottom: 48 }}>

@@ -1,30 +1,53 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { projetExemple, type Projet } from '@/engine';
+import { completerProjet } from './projet';
+import { supabaseNavigateur } from './supabase/client';
 
 const CLE = 'previglace:projet:v1';
 
-/**
- * Projet de l'utilisateur, sauvegardé dans le navigateur.
- * (Étape suivante : sauvegarde en base de données par compte client.)
- */
-export function useProjet() {
-  const [projet, setProjet] = useState<Projet>(projetExemple);
-  const [charge, setCharge] = useState(false);
+export type EtatSauvegarde = 'local' | 'enregistre' | 'en-cours' | 'erreur';
 
+/**
+ * Projet de l'utilisateur.
+ * - En ligne (`enLigne` fourni) : chargé depuis la base, enregistré automatiquement une seconde après chaque modification.
+ * - Mode démo : gardé dans le navigateur.
+ */
+export function useProjet(enLigne?: { id: string; projet: Projet }) {
+  const [projet, setProjet] = useState<Projet>(() => enLigne?.projet ?? projetExemple());
+  const [sauvegarde, setSauvegarde] = useState<EtatSauvegarde>(enLigne ? 'enregistre' : 'local');
+  const [charge, setCharge] = useState(!!enLigne);
+  const premier = useRef(true);
+
+  // Mode démo : lecture du navigateur au démarrage.
   useEffect(() => {
+    if (enLigne) return;
     try {
       const brut = localStorage.getItem(CLE);
-      if (brut) setProjet({ ...projetExemple(), ...JSON.parse(brut) });
+      if (brut) setProjet(completerProjet(JSON.parse(brut)));
     } catch {
-      /* projet illisible : on garde l'exemple */
+      /* sauvegarde illisible : on garde l'exemple */
     }
     setCharge(true);
-  }, []);
+  }, [enLigne]);
 
   useEffect(() => {
-    if (charge) localStorage.setItem(CLE, JSON.stringify(projet));
-  }, [projet, charge]);
+    if (!charge) return;
+    if (!enLigne) {
+      localStorage.setItem(CLE, JSON.stringify(projet));
+      return;
+    }
+    if (premier.current) {
+      premier.current = false;
+      return;
+    }
+    setSauvegarde('en-cours');
+    const t = setTimeout(async () => {
+      const { error } = await supabaseNavigateur().from('projets').update({ donnees: projet, nom: projet.nom }).eq('id', enLigne.id);
+      setSauvegarde(error ? 'erreur' : 'enregistre');
+    }, 1000);
+    return () => clearTimeout(t);
+  }, [projet, charge, enLigne]);
 
   /** Modifie une copie du projet (style « brouillon »). */
   const maj = useCallback((fn: (p: Projet) => void) => {
@@ -37,5 +60,5 @@ export function useProjet() {
 
   const reinitialiser = useCallback(() => setProjet(projetExemple()), []);
 
-  return { projet, setProjet, maj, reinitialiser };
+  return { projet, setProjet, maj, reinitialiser, sauvegarde };
 }

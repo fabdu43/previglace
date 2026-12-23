@@ -1,5 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { Projet } from '@/engine';
+import { utilisateurEtAcces } from '@/lib/accesServeur';
+import { modeDemo } from '@/lib/config';
 import { resumePourIA } from '@/lib/resume';
 
 export const runtime = 'nodejs';
@@ -15,6 +17,10 @@ Règles :
 - Réponses courtes (moins de 200 mots sauf si on te demande de rédiger une partie du business plan), en français simple, sans jargon non expliqué.`;
 
 export async function POST(req: Request) {
+  // En production, l'assistant est réservé aux clients dont l'accès est ouvert.
+  if (!modeDemo && !(await utilisateurEtAcces()).acces.ok) {
+    return Response.json({ erreur: 'Connecte-toi pour utiliser l’assistant.' }, { status: 401 });
+  }
   let body: { projet?: Projet; messages?: { role?: unknown; content?: unknown }[] };
   try {
     body = await req.json();

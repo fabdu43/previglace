@@ -12,7 +12,7 @@ Seuls le paiement (Stripe) et l'assistant IA (API Claude) sont des services ext�
 
 ## 2. Adresse e-mail d'envoi
 
-1. cPanel > **Comptes de messagerie** : créer (ou réutiliser) `contact@previglace.fr`.
+1. cPanel > **Comptes de messagerie** : créer (ou réutiliser) `bonjour@previglace.fr`.
 2. « Connect Devices » / « Configurer le client de messagerie » : relever le serveur SMTP sortant et le port SSL (465).
    → `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
 

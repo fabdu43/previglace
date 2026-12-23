@@ -51,7 +51,7 @@ export function Coach({ projet, setProjet, r, d }: { projet: Projet; setProjet: 
           </div>
         ))}
       </div>
-      <p className="small mut">Les fourchettes de chaque action sont des valeurs d’exemple, à remplacer par les références de Fabien par type de point de vente et par région.</p>
+      {/* Les fourchettes des actions (src/engine/references.ts) sont encore des valeurs d'exemple, à remplacer par les références métier. */}
     </div>
   );
 }

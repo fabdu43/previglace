@@ -1,0 +1,3 @@
+module.exports=[15173,a=>{"use strict";var b=a.i(50227);a.s(["path",0,b])},74533,(a,b,c)=>{b.exports=a.x("node:child_process",()=>require("node:child_process"))},87769,(a,b,c)=>{b.exports=a.x("node:events",()=>require("node:events"))},2157,(a,b,c)=>{b.exports=a.x("node:fs",()=>require("node:fs"))},60526,(a,b,c)=>{b.exports=a.x("node:os",()=>require("node:os"))},50227,(a,b,c)=>{b.exports=a.x("node:path",()=>require("node:path"))},27028,(a,b,c)=>{b.exports=a.x("node:zlib",()=>require("node:zlib"))}];
+
+//# sourceMappingURL=%5Bexternals%5D__05l-k_vnlrx6z._.js.map

@@ -1,0 +1,15 @@
+{
+  "node": {
+    "6061d1fe9bd51f7bdfe1d96556a54c6d6195f10558": {
+      "workers": {
+        "app/paiement/page": {
+          "moduleId": 24040,
+          "async": false
+        }
+      },
+      "exportedName": "payer",
+      "filename": "src/app/paiement/actions.ts"
+    }
+  },
+  "edge": {}
+}

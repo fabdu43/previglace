@@ -1,0 +1,19 @@
+{
+  "/(compte)/connexion/page": "app/(compte)/connexion/page.js",
+  "/(compte)/inscription/page": "app/(compte)/inscription/page.js",
+  "/(compte)/mot-de-passe-oublie/page": "app/(compte)/mot-de-passe-oublie/page.js",
+  "/(compte)/nouveau-mot-de-passe/page": "app/(compte)/nouveau-mot-de-passe/page.js",
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/assistant/route": "app/api/assistant/route.js",
+  "/api/stripe/webhook/route": "app/api/stripe/webhook/route.js",
+  "/app/page": "app/app/page.js",
+  "/auth/verifier/route": "app/auth/verifier/route.js",
+  "/cgv/page": "app/cgv/page.js",
+  "/diagnostic/page": "app/diagnostic/page.js",
+  "/page": "app/page.js",
+  "/paiement/merci/page": "app/paiement/merci/page.js",
+  "/paiement/page": "app/paiement/page.js",
+  "/robots.txt/route": "app/robots.txt/route.js",
+  "/sitemap.xml/route": "app/sitemap.xml/route.js"
+}

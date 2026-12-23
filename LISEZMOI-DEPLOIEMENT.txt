@@ -1,0 +1,1 @@
+# Branche de déploiement : site compilé depuis main (776accd). Ne pas modifier à la main.

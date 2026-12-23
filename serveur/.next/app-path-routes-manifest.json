@@ -1,0 +1,19 @@
+{
+  "/(compte)/connexion/page": "/connexion",
+  "/(compte)/inscription/page": "/inscription",
+  "/(compte)/mot-de-passe-oublie/page": "/mot-de-passe-oublie",
+  "/(compte)/nouveau-mot-de-passe/page": "/nouveau-mot-de-passe",
+  "/_global-error/page": "/_global-error",
+  "/_not-found/page": "/_not-found",
+  "/api/assistant/route": "/api/assistant",
+  "/api/stripe/webhook/route": "/api/stripe/webhook",
+  "/app/page": "/app",
+  "/auth/verifier/route": "/auth/verifier",
+  "/cgv/page": "/cgv",
+  "/diagnostic/page": "/diagnostic",
+  "/page": "/",
+  "/paiement/merci/page": "/paiement/merci",
+  "/paiement/page": "/paiement",
+  "/robots.txt/route": "/robots.txt",
+  "/sitemap.xml/route": "/sitemap.xml"
+}

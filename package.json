@@ -1,0 +1,1 @@
+{ "name": "previglace", "private": true, "main": "serveur/server.js", "scripts": { "start": "node serveur/server.js" } }

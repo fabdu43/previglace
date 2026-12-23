@@ -1,0 +1,25 @@
+{
+  "node": {
+    "00a72029e5bfb2886d9a6930e0a6dee0471d2ef5fa": {
+      "workers": {
+        "app/app/page": {
+          "moduleId": 52235,
+          "async": false
+        }
+      },
+      "exportedName": "deconnecter",
+      "filename": "src/app/(compte)/actions.ts"
+    },
+    "60a2478de5b77865fbc16a5109db19f29bb7285ebf": {
+      "workers": {
+        "app/app/page": {
+          "moduleId": 52235,
+          "async": false
+        }
+      },
+      "exportedName": "enregistrerProjet",
+      "filename": "src/app/app/actions.ts"
+    }
+  },
+  "edge": {}
+}

@@ -1,0 +1,3 @@
+{
+  "/auth/verifier/route": "app/auth/verifier/route.js"
+}

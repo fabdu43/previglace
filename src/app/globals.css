@@ -121,3 +121,15 @@ nav.liens a { color: var(--ink); text-decoration: none; font-weight: 500; }
 @media (max-width: 720px) { nav.liens { display: none; } }
 footer.pied { border-top: 1px solid var(--line); padding: 20px 0; font-size: 14px; color: var(--mut); }
 footer.pied .row { gap: 16px; flex-wrap: wrap; }
+
+/* Entretien guidé */
+.entretien { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.entretien aside { position: sticky; top: 76px; }
+@media (max-width: 860px) { .entretien { grid-template-columns: 1fr; } .entretien aside { position: static; } }
+.msg.coach { background: var(--soft); border: 1px solid var(--line); max-width: 100%; white-space: normal; }
+ol.etapes { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+ol.etapes li { padding: 4px 10px; border-radius: 99px; background: var(--soft); color: var(--mut); border: 1px solid var(--line); }
+ol.etapes li.fait { background: var(--mintBg); color: var(--mintInk); border-color: transparent; }
+ol.etapes li.fait::before { content: '✓ '; }
+ol.etapes li.encours { background: var(--cocoa); color: #fff; border-color: var(--cocoa); }
+@media (max-width: 600px) { header.top .wrap > span.small { display: none; } }

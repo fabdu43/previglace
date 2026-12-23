@@ -47,8 +47,9 @@ export async function POST(req: Request) {
     return Response.json({ erreur: 'Le projet envoyé est incomplet.' }, { status: 400 });
   }
 
-  const client = new Anthropic();
   try {
+    // Sans clé API, le constructeur lève une erreur : elle est traitée plus bas.
+    const client = new Anthropic();
     const reponse = await client.beta.messages.create({
       model: 'claude-opus-5-5',
       max_tokens: 4000,

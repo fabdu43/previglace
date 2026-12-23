@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "postbuild": "node scripts/preparer-standalone.mjs",
     "start:prod": "node .next/standalone/server.js",
-    "paquet": "bash scripts/paquet-o2switch.sh"
+    "paquet": "bash scripts/paquet-o2switch.sh",
+    "deploiement": "bash scripts/publier-deploiement.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

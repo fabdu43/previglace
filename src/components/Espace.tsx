@@ -4,16 +4,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { Assistant } from '@/components/Assistant';
 import { Coach } from '@/components/Coach';
 import { Dossier } from '@/components/Dossier';
+import { Entretien } from '@/components/Entretien';
 import { Hypotheses } from '@/components/Hypotheses';
 import { Previsionnel } from '@/components/Previsionnel';
 import { deconnecter } from '@/app/(compte)/actions';
 import { calculer, controlesBanquier, diagnostic, type Projet } from '@/engine';
 import { CLE_DIAGNOSTIC } from '@/app/diagnostic/Questionnaire';
+import { prochaineQuestion } from '@/lib/entretien';
 import { FORMULES, type Formule } from '@/lib/formules';
 import { completerProjet } from '@/lib/projet';
 import { useProjet, type EtatSauvegarde } from '@/lib/useProjet';
 
 const ONGLETS = [
+  ['entretien', 'Entretien'],
   ['previsionnel', 'Prévisionnel'],
   ['hypotheses', 'Mes hypothèses'],
   ['coach', 'Coach : mois difficiles'],
@@ -42,7 +45,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { 
     }
   }, []);
   const exemple = projet.nom === 'Les Glaces de Léa';
-  const [onglet, setOnglet] = useState<Onglet>('previsionnel');
+  const [onglet, setOnglet] = useState<Onglet>(() => (enLigne && prochaineQuestion(projet) ? 'entretien' : 'previsionnel'));
   const r = useMemo(() => calculer(projet), [projet]);
   const alertes = useMemo(() => controlesBanquier(projet, r), [projet, r]);
   const d = useMemo(() => diagnostic(projet, r), [projet, r]);
@@ -70,14 +73,14 @@ export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { 
         {exemple && diagGratuit && (
           <div className="al ok noprint" style={{ marginTop: 12 }}>
             <span className="pastille" aria-hidden />
-            <div style={{ flex: 1 }}><b>Tu as fait le diagnostic gratuit.</b><span className="small">Reprends tes réponses comme point de départ, puis affine-les dans « Mes hypothèses ».</span></div>
-            <button type="button" className="btn sm" onClick={() => { setProjet(diagGratuit); localStorage.removeItem(CLE_DIAGNOSTIC); setDiagGratuit(null); }}>Reprendre mon diagnostic</button>
+            <div style={{ flex: 1 }}><b>Tu as fait le diagnostic gratuit.</b><span className="small">Reprends tes réponses comme point de départ : l’entretien continuera là où le diagnostic s’est arrêté.</span></div>
+            <button type="button" className="btn sm" onClick={() => { setProjet(diagGratuit); localStorage.removeItem(CLE_DIAGNOSTIC); setDiagGratuit(null); setOnglet('entretien'); }}>Reprendre mon diagnostic</button>
           </div>
         )}
         {enLigne && exemple && !diagGratuit && (
           <div className="al attention noprint" style={{ marginTop: 12 }}>
             <span className="pastille" aria-hidden />
-            <div><b>Ton espace démarre avec le projet d’exemple de Léa.</b><span className="small">Remplace ses chiffres par les tiens dans « Mes hypothèses » : tout est enregistré automatiquement.</span></div>
+            <div><b>Ton espace démarre avec le projet d’exemple de Léa.</b><span className="small">Réponds aux questions de l’entretien : tes réponses remplacent ses chiffres par les tiens. Tout est enregistré automatiquement.</span></div>
           </div>
         )}
         {formule && FORMULES[formule].visio && (
@@ -90,6 +93,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { 
         <nav className="tabs" aria-label="Sections">
           {ONGLETS.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k} onClick={() => setOnglet(k)}>{l}</button>)}
         </nav>
+        {onglet === 'entretien' && <Entretien projet={projet} setProjet={setProjet} r={r} alertes={alertes} aller={setOnglet} />}
         {onglet === 'previsionnel' && <Previsionnel projet={projet} maj={maj} r={r} alertes={alertes} />}
         {onglet === 'hypotheses' && <Hypotheses projet={projet} maj={maj} />}
         {onglet === 'coach' && <Coach projet={projet} setProjet={setProjet} r={r} d={d} />}

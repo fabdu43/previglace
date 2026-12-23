@@ -144,6 +144,8 @@ export interface Projet {
   actionsCoach: string[];
   /** Textes du business plan, par section (rédigés par le client ou proposés par l'IA). */
   textes?: Record<string, string>;
+  /** Avancement de l'entretien guidé : réponses données et questions déjà traitées (voir src/lib/entretien.ts). */
+  entretien?: { reponses: Record<string, unknown>; faites: string[]; empreinte?: string };
 }
 
 export interface ActionCoach {

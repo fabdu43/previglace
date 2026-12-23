@@ -1,0 +1,277 @@
+/**
+ * Entretien guidé : les questions du coach, posées une par une et dans l'ordre des blocs du cahier des charges.
+ * Chaque réponse est enregistrée dans `projet.entretien` et le prévisionnel est reconstruit par le moteur
+ * (jamais par l'IA). L'IA n'intervient que pour comprendre une réponse écrite avec ses mots et la commenter.
+ *
+ * ⚠️ Les valeurs de référence proposées (« si tu ne sais pas ») sont des repères provisoires,
+ * à remplacer par les références métier de PréviGlace.
+ */
+import type { Projet } from '@/engine';
+import { projetDepuisReponses, REPONSES_PAR_DEFAUT, type Reponses } from './diagnostic';
+
+export type Bloc = 'toi' | 'concept' | 'marche' | 'activite' | 'investissement' | 'charges' | 'financement' | 'statut';
+
+export const BLOCS: { id: Bloc; titre: string }[] = [
+  { id: 'toi', titre: 'Toi, le porteur de projet' },
+  { id: 'concept', titre: 'Ton concept' },
+  { id: 'marche', titre: 'Ton emplacement et ton marché' },
+  { id: 'activite', titre: 'Ton activité' },
+  { id: 'investissement', titre: 'Tes investissements' },
+  { id: 'charges', titre: 'Tes charges' },
+  { id: 'financement', titre: 'Ton financement' },
+  { id: 'statut', titre: 'Ton statut' },
+];
+
+/** Réponses de l'entretien : celles du diagnostic gratuit, plus ce qui sert au business plan. */
+export interface ReponsesEntretien extends Reponses {
+  prenom: string;
+  parcours: string;
+  experience: 'aucune' | 'formation' | 'salarie' | 'glacier';
+  nomProjet: string;
+  modes: string[]; // boutique, marches, stands, ambulant
+  concept: string;
+  ville: string;
+  concurrence: string;
+  statut: 'micro' | 'ei' | 'sarl' | 'sas' | 'nsp';
+}
+
+export const ENTRETIEN_PAR_DEFAUT: ReponsesEntretien = {
+  ...REPONSES_PAR_DEFAUT,
+  prenom: '',
+  parcours: '',
+  experience: 'aucune',
+  nomProjet: '',
+  modes: ['boutique'],
+  concept: '',
+  ville: '',
+  concurrence: '',
+  statut: 'nsp',
+};
+
+type Cle = keyof ReponsesEntretien;
+export type Option = { v: string; l: string };
+
+interface Base {
+  id: Cle;
+  bloc: Bloc;
+  texte: string;
+  /** Repère métier proposé au client, avec son origine. */
+  aide?: string;
+  /** Posée seulement si cette condition est vraie. */
+  si?: (r: ReponsesEntretien) => boolean;
+}
+export type Question =
+  | (Base & { type: 'texte'; court?: boolean; facultatif?: boolean })
+  | (Base & { type: 'nombre'; unite: string; min: number; max: number; pas?: number })
+  | (Base & { type: 'choix'; options: Option[] })
+  | (Base & { type: 'multi'; options: Option[] })
+  | (Base & { type: 'oui-non' });
+
+const a = (r: ReponsesEntretien, m: string) => r.modes.includes(m);
+const machine = (r: ReponsesEntretien) => r.machineEtat !== 'aucune';
+
+export const QUESTIONS: Question[] = [
+  // 1. Toi
+  { id: 'prenom', bloc: 'toi', type: 'texte', court: true, texte: 'On commence simple : comment tu t’appelles ?' },
+  { id: 'experience', bloc: 'toi', type: 'choix', texte: 'Tu as déjà de l’expérience dans la glace ?', options: [
+    { v: 'aucune', l: 'Aucune pour l’instant' }, { v: 'formation', l: 'J’ai suivi une formation glacier' },
+    { v: 'salarie', l: 'J’ai travaillé chez un glacier' }, { v: 'glacier', l: 'J’ai déjà eu mon affaire' },
+  ], aide: 'Le banquier regarde d’abord la personne. Sans expérience, une formation glacier rassure beaucoup.' },
+  { id: 'parcours', bloc: 'toi', type: 'texte', texte: 'Raconte ton parcours en quelques lignes : ton métier actuel ou passé, ce qui te pousse vers la glace.', aide: 'Ce texte part dans la partie « Le porteur de projet » de ton business plan. Tu pourras le retoucher.' },
+
+  // 2. Concept
+  { id: 'nomProjet', bloc: 'concept', type: 'texte', court: true, facultatif: true, texte: 'Ton glacier a déjà un nom ?', aide: 'Pas encore de nom ? Laisse vide, on mettra « Mon projet de glacier ».' },
+  { id: 'modes', bloc: 'concept', type: 'multi', texte: 'Où vas-tu vendre tes glaces ? Coche tout ce qui est prévu.', options: [
+    { v: 'boutique', l: 'Une boutique' }, { v: 'marches', l: 'Des marchés' },
+    { v: 'stands', l: 'Des stands en grande surface ou événements' }, { v: 'ambulant', l: 'En ambulant (triporteur, camion)' },
+  ] },
+  { id: 'concept', bloc: 'concept', type: 'texte', texte: 'Décris ton concept : glace italienne, glace à l’ancienne, sorbets, gaufres, boissons… et ton style (artisanal, haut de gamme, familial).', aide: 'Ce texte part dans la partie « Le projet » de ton business plan.' },
+  { id: 'panierTTC', bloc: 'concept', type: 'nombre', unite: '€ TTC', min: 2, max: 30, pas: 0.5, texte: 'Combien un client dépense-t-il en moyenne chez toi ?', aide: 'Repère : 5 à 7 € en boutique (cornet 2 boules, un petit extra). Plus si tu vends des pots ou des coupes.' },
+
+  // 3. Marché
+  { id: 'ville', bloc: 'marche', type: 'texte', court: true, texte: 'Dans quelle ville ou quel secteur ?' },
+  { id: 'zone', bloc: 'marche', type: 'choix', texte: 'Ta zone ressemble plutôt à quoi ?', options: [
+    { v: 'bord-de-mer', l: 'Bord de mer, zone touristique' }, { v: 'centre-ville', l: 'Centre-ville' },
+    { v: 'montagne', l: 'Montagne' }, { v: 'campagne', l: 'Campagne, petite ville' },
+  ], aide: 'La zone règle la saisonnalité : en bord de mer, juillet et août font l’essentiel de l’année.' },
+  { id: 'ouverture', bloc: 'marche', type: 'choix', texte: 'Tu ouvres quand ?', options: [
+    { v: 'annee', l: 'Toute l’année' }, { v: 'mars-octobre', l: 'De mars à octobre' }, { v: 'avril-septembre', l: 'D’avril à septembre' },
+  ] },
+  { id: 'concurrence', bloc: 'marche', type: 'texte', facultatif: true, texte: 'Quels glaciers sont déjà autour de toi, et qu’est-ce qui te rendra différent ?', aide: 'Le banquier pose toujours la question. Ce texte part dans « Le marché et la concurrence ».' },
+
+  // 4. Activité
+  { id: 'clientsJourEte', bloc: 'activite', type: 'nombre', unite: 'clients par jour', min: 10, max: 3000, si: (r) => a(r, 'boutique'), texte: 'Un jour moyen de juillet, combien de clients penses-tu servir en boutique ?', aide: 'Repère : 150 à 400 clients par jour en juillet dans une rue passante de station balnéaire, beaucoup moins en centre-ville de petite ville. Le moteur applique la saison aux autres mois.' },
+  { id: 'marchesParSemaine', bloc: 'activite', type: 'nombre', unite: 'marchés par semaine', min: 1, max: 14, si: (r) => a(r, 'marches'), texte: 'Combien de marchés par semaine en saison ?', aide: 'Repère : 2 à 4 marchés par semaine de mai à septembre.' },
+  { id: 'joursStandsParAn', bloc: 'activite', type: 'nombre', unite: 'jours par an', min: 1, max: 200, si: (r) => a(r, 'stands'), texte: 'Combien de jours de stand par an (grandes surfaces, événements) ?', aide: 'La redevance n’est payée que les jours où tu es présent.' },
+  { id: 'sortiesAmbulantParMoisEte', bloc: 'activite', type: 'nombre', unite: 'sorties par mois', min: 1, max: 31, si: (r) => a(r, 'ambulant'), texte: 'En plein été, combien de sorties en ambulant par mois ?' },
+
+  // 5. Investissements
+  { id: 'machineEtat', bloc: 'investissement', type: 'choix', texte: 'Pour la machine à glace italienne : neuve, d’occasion, ou pas de machine ?', options: [
+    { v: 'neuve', l: 'Neuve' }, { v: 'occasion', l: 'D’occasion' }, { v: 'aucune', l: 'Pas de machine italienne' },
+  ] },
+  { id: 'machinePrix', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 60000, pas: 100, si: machine, texte: 'Quel prix pour cette machine ?', aide: 'Méfie-toi d’un prix très bas : une machine d’occasion sans révision ni SAV peut coûter cher dès le premier été.' },
+  { id: 'machineSavConnu', bloc: 'investissement', type: 'oui-non', si: machine, texte: 'Tu sais qui la répare en cas de panne (SAV ou frigoriste proche) ?', aide: 'Une panne un samedi d’août, c’est une journée de chiffre perdue.' },
+  { id: 'travaux', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Combien de travaux et d’agencement (local, comptoir, électricité, enseigne) ?', aide: 'Mets 0 si tu n’as pas de local à aménager.' },
+  { id: 'autresEquipements', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Et le reste du matériel : vitrine, pasteurisateur, turbine, congélateurs, mobilier ?', aide: 'Repère : 25 000 à 45 000 € pour équiper une boutique de glace artisanale.' },
+
+  // 6. Charges
+  { id: 'loyer', bloc: 'charges', type: 'nombre', unite: '€ HT par mois', min: 0, max: 20000, pas: 50, si: (r) => a(r, 'boutique'), texte: 'Quel loyer pour la boutique ?' },
+  { id: 'saisonniersEte', bloc: 'charges', type: 'nombre', unite: 'personnes', min: 0, max: 20, texte: 'Combien de saisonniers en juin, juillet et août (en plus de toi) ?', aide: 'Repère : 1 à 3 en boutique en saison. Le moteur compte un mi-temps le reste de la saison.' },
+  { id: 'remuneration', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 10000, pas: 50, texte: 'Combien veux-tu te verser par mois, charges sociales comprises ?', aide: 'Ne te mets pas à zéro : le banquier veut voir que tu peux vivre de ton affaire.' },
+
+  // 7. Financement
+  { id: 'apport', bloc: 'financement', type: 'nombre', unite: '€', min: 0, max: 1000000, pas: 500, texte: 'Combien d’argent personnel mets-tu dans le projet ?', aide: 'Repère banque : un apport d’environ 20 à 30 % du besoin total.' },
+  { id: 'pretHonneur', bloc: 'financement', type: 'nombre', unite: '€', min: 0, max: 100000, pas: 500, texte: 'As-tu (ou vas-tu demander) un prêt d’honneur ?', aide: 'Initiative France, Réseau Entreprendre… à 0 %, il renforce ton apport aux yeux du banquier. Mets 0 sinon.' },
+
+  // 8. Statut
+  { id: 'statut', bloc: 'statut', type: 'choix', texte: 'Tu as une idée du statut de ton entreprise ?', options: [
+    { v: 'micro', l: 'Micro-entreprise' }, { v: 'ei', l: 'Entreprise individuelle' },
+    { v: 'sarl', l: 'EURL ou SARL' }, { v: 'sas', l: 'SASU ou SAS' }, { v: 'nsp', l: 'Je ne sais pas encore' },
+  ], aide: 'Je ne donne pas de conseil juridique : fais valider ton choix par un expert-comptable.' },
+];
+
+const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'ouverture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'machineEtat', 'machinePrix', 'machineSavConnu', 'travaux', 'autresEquipements', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
+export { DEJA_PAR_DIAGNOSTIC };
+
+export function lireReponses(projet: Projet): ReponsesEntretien {
+  const r = { ...ENTRETIEN_PAR_DEFAUT, ...((projet.entretien?.reponses ?? {}) as Partial<ReponsesEntretien>) };
+  // Les cases du diagnostic gratuit et les modes de vente doivent rester d'accord.
+  if (!projet.entretien?.reponses?.modes) r.modes = (['boutique', 'marches', 'stands', 'ambulant'] as const).filter((m) => r[m]);
+  return r;
+}
+
+export function questionsActives(r: ReponsesEntretien): Question[] {
+  return QUESTIONS.filter((q) => !q.si || q.si(r));
+}
+
+/** Prochaine question à poser, ou null si l'entretien est terminé. */
+export function prochaineQuestion(projet: Projet): Question | null {
+  const r = lireReponses(projet);
+  const faites = new Set(projet.entretien?.faites ?? []);
+  return questionsActives(r).find((q) => !faites.has(q.id)) ?? null;
+}
+
+export function avancement(projet: Projet): { faites: number; total: number } {
+  const r = lireReponses(projet);
+  const faites = new Set(projet.entretien?.faites ?? []);
+  const qs = questionsActives(r);
+  return { faites: qs.filter((q) => faites.has(q.id)).length, total: qs.length };
+}
+
+/** Repère proposé quand le client ne sait pas : la valeur par défaut de l'entretien. */
+export function valeurParDefaut(q: Question): unknown {
+  return ENTRETIEN_PAR_DEFAUT[q.id];
+}
+
+/** Vérifie et normalise une valeur pour une question. Retourne undefined si elle n'est pas acceptable. */
+export function normaliser(q: Question, v: unknown): unknown {
+  switch (q.type) {
+    case 'texte': {
+      if (typeof v !== 'string') return undefined;
+      const t = v.trim().slice(0, q.court ? 80 : 2000);
+      return t || q.facultatif ? t : undefined;
+    }
+    case 'nombre': {
+      const n = typeof v === 'string' ? Number(v.replace(/\s/g, '').replace(',', '.')) : v;
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < q.min || n > q.max) return undefined;
+      return Math.round(n * 100) / 100;
+    }
+    case 'choix':
+      return typeof v === 'string' && q.options.some((o) => o.v === v) ? v : undefined;
+    case 'multi': {
+      if (!Array.isArray(v)) return undefined;
+      const l = q.options.map((o) => o.v).filter((x) => v.includes(x));
+      return l.length ? l : undefined;
+    }
+    case 'oui-non':
+      return typeof v === 'boolean' ? v : undefined;
+  }
+}
+
+export function libelleValeur(q: Question, v: unknown): string {
+  if (q.type === 'choix') return q.options.find((o) => o.v === v)?.l ?? String(v);
+  if (q.type === 'multi') return (v as string[]).map((x) => q.options.find((o) => o.v === x)?.l ?? x).join(', ');
+  if (q.type === 'oui-non') return v ? 'Oui' : 'Non';
+  if (q.type === 'nombre') return `${Number(v).toLocaleString('fr-FR')} ${q.unite}`;
+  return String(v) || '(rien pour l’instant)';
+}
+
+const EXPERIENCE: Record<ReponsesEntretien['experience'], string> = {
+  aucune: '',
+  formation: 'J’ai suivi une formation au métier de glacier.',
+  salarie: 'J’ai déjà travaillé chez un glacier.',
+  glacier: 'J’ai déjà dirigé une affaire de glace.',
+};
+const STATUT: Record<ReponsesEntretien['statut'], string> = {
+  micro: 'Statut envisagé : micro-entreprise, à valider avec un expert-comptable.',
+  ei: 'Statut envisagé : entreprise individuelle, à valider avec un expert-comptable.',
+  sarl: 'Statut envisagé : EURL ou SARL, à valider avec un expert-comptable.',
+  sas: 'Statut envisagé : SASU ou SAS, à valider avec un expert-comptable.',
+  nsp: 'Statut juridique à définir avec un expert-comptable.',
+};
+
+/**
+ * Enregistre une réponse et reconstruit le prévisionnel à partir de toutes les réponses.
+ * Les textes du business plan ne sont touchés que pour la question qui vient d'être répondue.
+ */
+export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
+  const v = normaliser(q, valeur);
+  if (v === undefined) throw new Error(`Réponse invalide pour ${q.id}`);
+  const r: ReponsesEntretien = { ...lireReponses(projet), [q.id]: v };
+  if (q.id === 'modes') for (const m of ['boutique', 'marches', 'stands', 'ambulant'] as const) r[m] = r.modes.includes(m);
+  if (!r.modes.length) r.boutique = true;
+
+  const base = projetDepuisReponses(r);
+  const textes = { ...(projet.textes ?? {}) };
+  if (q.id === 'parcours' || q.id === 'experience') textes.porteur = [r.parcours, EXPERIENCE[r.experience]].filter(Boolean).join('\n\n');
+  if (q.id === 'concept') textes.projet = r.concept;
+  if (q.id === 'concurrence') textes.marche = r.concurrence;
+  if (q.id === 'statut') textes.juridique = STATUT[r.statut];
+
+  const faites = Array.from(new Set([...(projet.entretien?.faites ?? []), q.id]));
+  const nouveau: Projet = {
+    ...base,
+    nom: r.nomProjet || 'Mon projet de glacier',
+    porteur: r.prenom,
+    ville: r.ville,
+    actionsCoach: projet.actionsCoach,
+    textes,
+  };
+  return { ...nouveau, entretien: { reponses: { ...r }, faites, empreinte: empreinte(nouveau) } };
+}
+
+/** Empreinte des chiffres du projet (hors textes et entretien), pour savoir s'ils ont été modifiés ailleurs. */
+export function empreinte(projet: Projet): string {
+  const { textes: _t, entretien: _e, actionsCoach: _a, ...chiffres } = projet;
+  const s = JSON.stringify(chiffres);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/** Vrai si des chiffres ont été changés hors de l'entretien (mode expert, coach) depuis la dernière réponse. */
+export function modifieHorsEntretien(projet: Projet): boolean {
+  const e = projet.entretien?.empreinte;
+  return !!e && e !== empreinte(projet);
+}
+
+/** Revenir sur une question : elle sera reposée. */
+export function revenirA(projet: Projet, id: Cle): Projet {
+  const faites = (projet.entretien?.faites ?? []).filter((x) => x !== id);
+  return { ...projet, entretien: { reponses: projet.entretien?.reponses ?? {}, faites } };
+}
+
+export function questionParId(id: string): Question | undefined {
+  return QUESTIONS.find((q) => q.id === id);
+}
+
+/** Démarre l'entretien à partir des réponses du diagnostic gratuit (ces questions-là sont déjà traitées). */
+export function entretienDepuisDiagnostic(r: Reponses): NonNullable<Projet['entretien']> {
+  const modes = (['boutique', 'marches', 'stands', 'ambulant'] as const).filter((m) => r[m]);
+  return { reponses: { ...r, modes }, faites: [...DEJA_PAR_DIAGNOSTIC] };
+}
+
+/** Projet du diagnostic gratuit, avec l'entretien déjà avancé et son empreinte. */
+export function projetDiagnosticAvecEntretien(projet: Projet, r: Reponses): Projet {
+  return { ...projet, entretien: { ...entretienDepuisDiagnostic(r), empreinte: empreinte(projet) } };
+}

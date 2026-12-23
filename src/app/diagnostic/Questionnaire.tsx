@@ -1,4 +1,5 @@
 'use client';
+import { projetDiagnosticAvecEntretien } from '@/lib/entretien';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Graphique } from '@/components/Previsionnel';
@@ -33,7 +34,7 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
   function voir() {
     setVu(true);
     try {
-      localStorage.setItem(CLE_DIAGNOSTIC, JSON.stringify(lancerDiagnostic(r).projet));
+      localStorage.setItem(CLE_DIAGNOSTIC, JSON.stringify(projetDiagnosticAvecEntretien(lancerDiagnostic(r).projet, r)));
     } catch {
       /* navigateur sans stockage : pas grave */
     }

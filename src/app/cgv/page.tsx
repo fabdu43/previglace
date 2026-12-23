@@ -1,7 +1,7 @@
 import { Cadre } from '@/components/Cadre';
 import { dureeAccesMois } from '@/lib/acces';
 
-export const metadata = { title: 'Conditions générales de vente · PréviGlace' };
+export const metadata = { title: 'Conditions générales de vente · PréviGlace', robots: { index: true, follow: true } };
 
 // ⚠️ Trame à compléter (raison sociale, SIREN, adresse, prix) et à faire relire par un avocat avant le lancement.
 export default function Page() {

@@ -4,9 +4,14 @@ import './globals.css';
 // Rendu à la demande : l'état (compte, accès, mode démo) dépend du serveur au moment de la requête.
 export const dynamic = 'force-dynamic';
 
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://previglace.fr').replace(/\/$/, '');
+
 export const metadata: Metadata = {
-  title: 'PréviGlace : ton dossier banque de glacier',
-  description: 'Prévisionnel, business plan et dossier banque pour les projets de glacier, construits avec les vrais chiffres du métier.',
+  metadataBase: new URL(SITE),
+  title: 'PréviGlace : prévisionnel et business plan pour glacier',
+  description: 'Logiciel de prévisionnel et de business plan pour glacier et vendeur de glace, avec dossier banque en PDF.',
+  // Pages privées : pas d'indexation par défaut ; l'accueil, le diagnostic et les CGV l'autorisent.
+  robots: { index: false, follow: true },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

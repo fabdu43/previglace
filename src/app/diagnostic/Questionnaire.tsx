@@ -97,9 +97,11 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           <section id="resultat" style={{ marginTop: 32 }} className="grid">
             <h2>{n === 0 ? 'Aucun point bloquant détecté' : `${n} point${n > 1 ? 's' : ''} que ton banquier va relever`}</h2>
             <div className="grid g3">
+              <div className="kpi"><span className="small">Budget de départ</span><div className="n">{keur(calc.plan.totalBesoins)}</div></div>
               <div className="kpi"><span className="small">CA année 1</span><div className="n">{keur(calc.annees[0].ca)}</div></div>
               <div className={`kpi ${res.tresorerieMin < 0 ? 'bad' : ''}`}><span className="small">Trésorerie au plus bas</span><div className="n">{keur(res.tresorerieMin)}</div></div>
               <div className="kpi"><span className="small">Mois où ta trésorerie baisse</span><div className="n">{res.moisDifficiles} sur 12</div></div>
+              <div className="kpi"><span className="small">À vendre par an pour couvrir tes dépenses</span><div className="n">{keur(calc.seuil.caSeuil)}</div></div>
             </div>
             {premier && (
               <div className={`al ${premier.gravite}`}>

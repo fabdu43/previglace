@@ -3,8 +3,10 @@ import { modeDemo } from '@/lib/config';
 import { Questionnaire } from './Questionnaire';
 
 export const metadata = {
-  title: 'Diagnostic gratuit de ton projet de glacier · PréviGlace',
-  description: 'Réponds à quelques questions et découvre les points que ton banquier va te reprocher.',
+  title: 'Diagnostic gratuit de votre projet de glacier · PréviGlace',
+  description: 'Prévisionnel glacier gratuit : budget de départ, chiffre d’affaires, trésorerie mois par mois et points faibles de votre projet, en quelques minutes.',
+  alternates: { canonical: '/diagnostic' },
+  robots: { index: true, follow: true },
 };
 
 export default function Page() {

@@ -25,7 +25,7 @@ Les prix des trois formules (149 €, 390 €, 990 €) sont définis dans le lo
 2. Developers > Webhooks : ajouter `https://previglace.fr/api/stripe/webhook` avec les événements
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded` → `STRIPE_WEBHOOK_SECRET`.
 3. Settings > Public details : raison sociale, adresse, e-mail ; activer l'envoi des factures et reçus par e-mail.
-4. Paiement en 3 fois : mettre `PAIEMENT_3X=oui` quand tu le décides.
+4. Paiement en 3 fois : actif par défaut. Mettre `PAIEMENT_3X=non` pour le couper.
 
 ## 4. Application Node.js (cPanel > Setup Node.js App)
 

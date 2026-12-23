@@ -37,7 +37,7 @@ export default function Accueil() {
         <section style={{ paddingBottom: 60 }}>
           <h2>Les formules</h2>
           <p className="mut">Paiement unique, sans abonnement. Si tu passes à une formule supérieure, ce que tu as déjà payé est déduit.</p>
-          <CartesFormules lien={(f) => (modeDemo ? '/app' : `/inscription?formule=${f}`)} remiseMateriel={process.env.TEXTE_REMISE_MATERIEL || undefined} />
+          <CartesFormules lien={(f) => (modeDemo ? '/app' : `/inscription?formule=${f}`)} />
         </section>
       </main>
     </>

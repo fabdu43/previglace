@@ -10,7 +10,7 @@ export const metadata = {
 export default function Page() {
   return (
     <Questionnaire>
-      <CartesFormules lien={(f) => (modeDemo ? '/app' : `/inscription?formule=${f}`)} remiseMateriel={process.env.TEXTE_REMISE_MATERIEL || undefined} />
+      <CartesFormules lien={(f) => (modeDemo ? '/app' : `/inscription?formule=${f}`)} />
     </Questionnaire>
   );
 }

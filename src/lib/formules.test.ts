@@ -18,8 +18,8 @@ describe('formules', () => {
     expect(montantAPayer('coaching', { formule: 'coaching', montantCentimes: 39_000 })).toBeNull();
   });
   it('3 fois désactivé par défaut, places par défaut', () => {
-    expect(paiement3FoisActif({})).toBe(false);
-    expect(paiement3FoisActif({ PAIEMENT_3X: 'oui' })).toBe(true);
+    expect(paiement3FoisActif({})).toBe(true);
+    expect(paiement3FoisActif({ PAIEMENT_3X: 'non' })).toBe(false);
     expect(placesParMois('dossier', {})).toBeNull();
     expect(placesParMois('coaching', {})).toBe(8);
     expect(placesParMois('accompagnement', { PLACES_ACCOMPAGNEMENT_PAR_MOIS: '2' })).toBe(2);

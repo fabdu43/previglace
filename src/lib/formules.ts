@@ -45,13 +45,12 @@ export const FORMULES: Record<Formule, DefFormule> = {
     nom: 'Accompagnement',
     prixCentimes: 99_000,
     accroche: 'On construit ton projet ensemble, jusqu’au rendez-vous banque.',
-    // Contenu proposé, à confirmer par Fabien.
+    // Contenu validé le 23/12/2026.
     inclus: [
       ...INCLUS_DOSSIER.slice(0, 4),
-      '3 visios : ton projet, ton dossier, la préparation du rendez-vous banque',
-      'Relecture complète de ton dossier par un expert',
-      'Avis sur le choix de ton matériel',
-      'Échanges par e-mail pendant 3 mois',
+      '3 rendez-vous de coaching (visio ou téléphone) : cadrage du projet, relecture du dossier, préparation du rendez-vous banque',
+      'Relecture complète de ton dossier par un expert glacier',
+      'Accès direct à ton coach par téléphone ou e-mail pendant 3 mois',
       'Accès pendant 12 mois',
     ],
     visio: true,
@@ -82,9 +81,9 @@ export function montantAPayer(cible: Formule, deja: DejaPaye | null): { montantC
   return { montantCentimes: prix - deduction, deductionCentimes: deduction };
 }
 
-/** Paiement en 3 fois : désactivé par défaut, activé par PAIEMENT_3X=oui. */
+/** Paiement en 3 fois : activé par défaut, coupé par PAIEMENT_3X=non. */
 export function paiement3FoisActif(env: Record<string, string | undefined> = process.env): boolean {
-  return ['oui', 'on', 'true', '1'].includes((env.PAIEMENT_3X ?? '').toLowerCase());
+  return !['non', 'off', 'false', '0'].includes((env.PAIEMENT_3X ?? '').trim().toLowerCase());
 }
 
 /** Places par mois pour les formules avec visio (réglables). */

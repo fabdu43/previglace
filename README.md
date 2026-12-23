@@ -27,7 +27,7 @@ Les références métier (`src/engine/references.ts`) sont des **valeurs d'exemp
   Les réponses sont reprises dans l'espace client après l'achat.
 - **Trois formules** (`src/lib/formules.ts`) : Dossier 149 €, Dossier + coaching 390 € (1 h de visio), Accompagnement 990 €.
   Montée en gamme avec déduction de ce qui a été payé, places limitées par mois pour les formules avec visio,
-  paiement en 3 fois activable (`PAIEMENT_3X`). L'IA n'est accessible qu'aux clients qui ont payé.
+  paiement en 3 fois actif par défaut (`PAIEMENT_3X=non` pour le couper). L'IA n'est accessible qu'aux clients qui ont payé.
 
 ## Comptes clients et paiement
 

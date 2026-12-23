@@ -6,6 +6,7 @@
   "/_global-error/page": "app/_global-error/page.js",
   "/_not-found/page": "app/_not-found/page.js",
   "/api/assistant/route": "app/api/assistant/route.js",
+  "/api/entretien/route": "app/api/entretien/route.js",
   "/api/stripe/webhook/route": "app/api/stripe/webhook/route.js",
   "/app/page": "app/app/page.js",
   "/auth/verifier/route": "app/auth/verifier/route.js",

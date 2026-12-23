@@ -48,6 +48,12 @@
       "namedRegex": "^/api/assistant(?:/)?$"
     },
     {
+      "page": "/api/entretien",
+      "regex": "^/api/entretien(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/entretien(?:/)?$"
+    },
+    {
       "page": "/api/stripe/webhook",
       "regex": "^/api/stripe/webhook(?:/)?$",
       "routeKeys": {},

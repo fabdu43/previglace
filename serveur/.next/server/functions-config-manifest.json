@@ -15,6 +15,7 @@
       ]
     },
     "/api/assistant": {},
+    "/api/entretien": {},
     "/api/stripe/webhook": {}
   }
 }

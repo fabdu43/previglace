@@ -29,17 +29,28 @@ Les prix des trois formules (149 €, 390 €, 990 €) sont définis dans le lo
 
 ## 4. Application Node.js (cPanel > Setup Node.js App)
 
-1. Domaine previglace.fr ajouté dans cPanel (Domaines), certificat HTTPS actif (AutoSSL / Let's Encrypt).
-2. Récupérer le code du dépôt GitHub dans un dossier, par exemple `~/previglace` (cPanel > Git Version Control, ou Terminal).
-3. **Create Application** : Node.js 20 ou plus, mode Production, dossier `previglace`, URL `previglace.fr`,
-   fichier de démarrage `.next/standalone/server.js`.
-4. Ajouter toutes les variables de `.env.example` dans « Environment variables ».
-5. Dans le Terminal cPanel (après avoir collé la commande « source … » affichée par Setup Node.js App) :
-   ```bash
-   cd ~/previglace
-   npm ci
-   npm run build
-   ```
-6. Redémarrer l'application (bouton Restart). Le site répond sur https://previglace.fr.
+Le site est envoyé **déjà compilé** (paquet `previglace-o2switch.zip`, fabriqué par `npm run paquet`) :
+pas de `npm install` ni de build sur le serveur.
 
-Mise à jour du site plus tard : récupérer le nouveau code, relancer `npm ci && npm run build`, puis Restart.
+1. Domaine previglace.fr présent dans cPanel (Domaines), certificat HTTPS actif (AutoSSL / Let's Encrypt).
+2. cPanel > **Gestionnaire de fichiers** : dans le dossier personnel (là où on voit `public_html`), **Charger**
+   `previglace-o2switch.zip`, puis clic droit > **Extraire**. On obtient le dossier `previglace`.
+3. cPanel > **Setup Node.js App** > **Create Application** :
+   - Node.js version : la plus récente proposée (20 ou plus) ;
+   - Application mode : Production ;
+   - Application root : `previglace` ;
+   - Application URL : `previglace.fr` ;
+   - Application startup file : `serveur/server.js`.
+   Cliquer **Create**.
+4. Dans la même page, **Environment variables** : ajouter une à une les variables de `.env.example`
+   (au minimum `NEXT_PUBLIC_SITE_URL`, `DATABASE_URL`, les `SMTP_*`, `MAIL_FROM`, les deux clés Stripe). **Save**.
+5. **Restart**. Le site répond sur https://previglace.fr.
+   Ne pas cliquer « Run NPM Install » : tout est déjà dans le paquet.
+
+En cas de page d'erreur : le journal est dans le dossier `previglace` (fichier `stderr.log`) ou dans
+cPanel > Setup Node.js App. Les variables changées ne comptent qu'après Restart.
+
+## Mise à jour du site plus tard
+
+Fabriquer un nouveau paquet (`npm run paquet`), le charger et l'extraire par-dessus le dossier `previglace`
+(remplacer les fichiers), importer dans phpMyAdmin les nouvelles migrations de `db/migrations/` s'il y en a, puis Restart.

@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "postbuild": "node scripts/preparer-standalone.mjs",
-    "start:prod": "node .next/standalone/server.js"
+    "start:prod": "node .next/standalone/server.js",
+    "paquet": "bash scripts/paquet-o2switch.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Message } from '@/components/Cadre';
-import { euros, type DefFormule, type Formule } from '@/lib/formules';
+import { euros, mensualite3Fois, type DefFormule, type Formule } from '@/lib/formules';
 import { payer, type EtatPaiement } from './actions';
 
 export type OffrePaiement = DefFormule & { montantCentimes: number; deductionCentimes: number; placesRestantes: number | null };
@@ -43,7 +43,7 @@ export function FormPaiement({ offres, choixInitial, troisFoisPossible }: { offr
           </div>
         )}
         <p style={{ font: '800 30px Outfit, sans-serif', margin: '0 0 10px' }}>
-          {mode === '3x' && troisFoisPossible ? <>3 × {euros(Math.round(offre.montantCentimes / 3))} <span className="small mut">TTC, un prélèvement par mois</span></> : <>{euros(offre.montantCentimes)} <span className="small mut">TTC</span></>}
+          {mode === '3x' && troisFoisPossible ? <>3 × {euros(mensualite3Fois(offre.montantCentimes))} <span className="small mut">TTC, un prélèvement par mois</span></> : <>{euros(offre.montantCentimes)} <span className="small mut">TTC</span></>}
         </p>
         <label className="row small" style={{ gap: 8, alignItems: 'flex-start' }}>
           <input type="checkbox" name="cgv" style={{ width: 'auto', marginTop: 3 }} required />

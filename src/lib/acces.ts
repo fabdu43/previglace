@@ -6,6 +6,12 @@
 
 import { estFormule, type Formule } from './formules';
 
+/**
+ * Marqueur posé dans les métadonnées de chaque paiement PréviGlace.
+ * Le compte Stripe sert aussi à d'autres sites : toute session sans ce marqueur est ignorée.
+ */
+export const MARQUEUR_APP = 'previglace';
+
 export type ModePaiement = '1x' | '3x' | 'offert';
 
 export interface LigneAcces {
@@ -65,6 +71,7 @@ export interface SessionPayee {
  * Paiement en 3 fois : `amount_total` est la première échéance, on enregistre le total des 3.
  */
 export function accesDepuisSession(s: SessionPayee, maintenant = new Date(), mois = dureeAccesMois()): LigneAcces | null {
+  if (s.metadata?.app !== MARQUEUR_APP) return null;
   const userId = s.client_reference_id ?? s.metadata?.user_id ?? null;
   if (!userId) return null;
   if (s.payment_status !== 'paid') return null;

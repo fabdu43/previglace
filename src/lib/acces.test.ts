@@ -9,7 +9,7 @@ const session = (o: Partial<SessionPayee> = {}): SessionPayee => ({
   customer: 'cus_1',
   subscription: null,
   client_reference_id: 'user-1',
-  metadata: { user_id: 'user-1', renonciation_le: '2026-12-23T10:00:00.000Z' },
+  metadata: { app: 'previglace', user_id: 'user-1', renonciation_le: '2026-12-23T10:00:00.000Z' },
   ...o,
 });
 
@@ -38,14 +38,19 @@ describe('accès depuis Stripe', () => {
     expect(a.renonciation_retractation_le).toBe('2026-12-23T10:00:00.000Z');
   });
   it('paiement en 3 fois : total des 3 échéances', () => {
-    const a = accesDepuisSession(session({ mode: 'subscription', amount_total: 9_967, subscription: 'sub_1' }), maintenant, 12)!;
+    const a = accesDepuisSession(session({ mode: 'subscription', amount_total: 9_966, subscription: 'sub_1' }), maintenant, 12)!;
     expect(a.mode_paiement).toBe('3x');
-    expect(a.montant_ttc_centimes).toBe(29_901);
+    expect(a.montant_ttc_centimes).toBe(29_898);
     expect(a.stripe_subscription).toBe('sub_1');
   });
   it('pas d’accès si non payé ou sans client', () => {
     expect(accesDepuisSession(session({ payment_status: 'unpaid' }), maintenant)).toBeNull();
     expect(accesDepuisSession(session({ client_reference_id: null, metadata: null }), maintenant)).toBeNull();
+  });
+  it('ignore les paiements des autres sites du même compte Stripe', () => {
+    expect(accesDepuisSession(session({ metadata: null }), maintenant)).toBeNull();
+    expect(accesDepuisSession(session({ metadata: { user_id: 'user-1' } }), maintenant)).toBeNull();
+    expect(accesDepuisSession(session({ metadata: { app: 'autre-site', user_id: 'user-1' } }), maintenant)).toBeNull();
   });
 });
 

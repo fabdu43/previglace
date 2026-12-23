@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { euros, montantAPayer, paiement3FoisActif, placesParMois } from './formules';
+import { euros, mensualite3Fois, montantAPayer, paiement3FoisActif, placesParMois } from './formules';
 
 describe('formules', () => {
   it('prix de base', () => {
@@ -26,5 +26,13 @@ describe('formules', () => {
   });
   it('affichage en euros', () => {
     expect(euros(14_900).replace(/\s/g, ' ')).toBe('149 €');
+  });
+});
+
+describe('paiement en 3 fois', () => {
+  it('jamais plus que le prix affiché', () => {
+    expect(mensualite3Fois(14_900)).toBe(4_966);
+    expect(mensualite3Fois(39_000)).toBe(13_000);
+    for (const t of [14_900, 39_000, 99_000, 60_000, 24_100]) expect(mensualite3Fois(t) * 3).toBeLessThanOrEqual(t);
   });
 });

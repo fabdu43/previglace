@@ -81,6 +81,11 @@ export function montantAPayer(cible: Formule, deja: DejaPaye | null): { montantC
   return { montantCentimes: prix - deduction, deductionCentimes: deduction };
 }
 
+/** Échéance mensuelle en 3 fois, arrondie vers le bas : le client ne paie jamais plus que le prix affiché. */
+export function mensualite3Fois(totalCentimes: number): number {
+  return Math.floor(totalCentimes / 3);
+}
+
 /** Paiement en 3 fois : activé par défaut, coupé par PAIEMENT_3X=non. */
 export function paiement3FoisActif(env: Record<string, string | undefined> = process.env): boolean {
   return !['non', 'off', 'false', '0'].includes((env.PAIEMENT_3X ?? '').trim().toLowerCase());

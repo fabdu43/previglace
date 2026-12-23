@@ -4,11 +4,14 @@
  * (`user_id` = identifiant de l'utilisateur dans la table `utilisateurs`.)
  */
 
+import { estFormule, type Formule } from './formules';
+
 export type ModePaiement = '1x' | '3x' | 'offert';
 
 export interface LigneAcces {
   user_id: string;
   statut: 'actif' | 'rembourse' | 'suspendu';
+  formule: Formule;
   mode_paiement: ModePaiement;
   paye_le: string;
   expire_le: string;
@@ -70,6 +73,7 @@ export function accesDepuisSession(s: SessionPayee, maintenant = new Date(), moi
   return {
     user_id: userId,
     statut: 'actif',
+    formule: estFormule(s.metadata?.formule) ? s.metadata.formule : 'dossier',
     mode_paiement: mode,
     paye_le: maintenant.toISOString(),
     expire_le: ajouterMois(maintenant, mois).toISOString(),

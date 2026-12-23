@@ -14,7 +14,9 @@ export default function Page() {
       <h2>2. Objet</h2>
       <p>Les présentes conditions régissent la vente d’un accès au logiciel en ligne PréviGlace, outil d’aide à la préparation d’un prévisionnel financier, d’un business plan et d’un dossier de financement pour un projet de glacier.</p>
       <h2>3. Prix et paiement</h2>
-      <p>Le forfait est payable en ligne par carte bancaire, en une fois ou, lorsque l’option est proposée, en trois mensualités sans frais. Une facture est envoyée par e-mail après chaque paiement. Il n’y a ni essai gratuit ni abonnement.</p>
+      <p>Trois formules sont proposées : Dossier (149 € TTC), Dossier + coaching (390 € TTC, avec une heure d’entretien en visio) et Accompagnement (990 € TTC). Chaque formule est payable en ligne par carte bancaire, en une fois ou, lorsque l’option est proposée, en trois mensualités sans frais. Une facture est envoyée par e-mail après chaque paiement. Il n’y a pas d’abonnement.</p>
+      <p>Le client qui passe à une formule supérieure pendant sa durée d’accès ne paie que la différence avec ce qu’il a déjà réglé. Les formules comprenant des entretiens en visio sont proposées en nombre limité chaque mois ; les entretiens sont à réserver pendant la durée d’accès.</p>
+      <p>Un diagnostic gratuit et indicatif est proposé sans inscription ; il ne constitue pas un prévisionnel.</p>
       <h2>4. Durée d’accès</h2>
       <p>L’accès est ouvert dès la confirmation du paiement, pour une durée de {mois} mois. À son terme, le client peut exporter son dossier ; ses données sont conservées puis supprimées selon la politique de confidentialité.</p>
       <h2>5. Droit de rétractation</h2>

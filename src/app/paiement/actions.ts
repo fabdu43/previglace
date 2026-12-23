@@ -1,37 +1,53 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { utilisateurConnecte } from '@/lib/auth/session';
+import { utilisateurEtAcces, venduesCeMois } from '@/lib/accesServeur';
 import { urlSite } from '@/lib/config';
-import { PRIX, stripe } from '@/lib/stripe';
+import { estFormule, FORMULES, montantAPayer, paiement3FoisActif, placesParMois } from '@/lib/formules';
+import { stripe, stripeConfigure } from '@/lib/stripe';
 
 export type EtatPaiement = { erreur?: string };
 
 export async function payer(_: EtatPaiement, f: FormData): Promise<EtatPaiement> {
+  const formule = f.get('formule');
+  if (!estFormule(formule)) return { erreur: 'Choisis une formule.' };
   if (f.get('cgv') !== 'on') return { erreur: 'Coche l’acceptation des CGV pour continuer.' };
   if (f.get('renonciation') !== 'on') return { erreur: 'Pour accéder tout de suite au logiciel, coche la demande d’accès immédiat.' };
-  const mode = f.get('mode') === '3x' && PRIX.troisFois ? '3x' : '1x';
-  const prix = mode === '3x' ? PRIX.troisFois : PRIX.unFois;
-  if (!prix) return { erreur: 'Le paiement n’est pas encore configuré.' };
+  if (!stripeConfigure()) return { erreur: 'Le paiement n’est pas encore configuré.' };
+  const troisFois = f.get('mode') === '3x' && paiement3FoisActif();
 
-  const utilisateur = await utilisateurConnecte();
+  const { utilisateur, deja } = await utilisateurEtAcces();
   if (!utilisateur) redirect('/connexion?suite=/paiement');
 
+  const prix = montantAPayer(formule, deja);
+  if (!prix) return { erreur: 'Tu as déjà cette formule ou une formule supérieure.' };
+  const places = placesParMois(formule);
+  if (places !== null && (await venduesCeMois(formule)) >= places) {
+    return { erreur: 'Plus de place ce mois-ci pour cette formule. Reviens le mois prochain, ou choisis la formule Dossier.' };
+  }
+
+  const def = FORMULES[formule];
   const site = await urlSite();
-  const metadata = { user_id: utilisateur.id, renonciation_le: new Date().toISOString() };
+  const montee = prix.deductionCentimes > 0;
+  const metadata = { user_id: utilisateur.id, formule, montee: montee ? 'oui' : 'non', renonciation_le: new Date().toISOString() };
+  const nomProduit = montee ? `PréviGlace : passage à la formule ${def.nom} (formule précédente déduite)` : `PréviGlace : formule ${def.nom}`;
 
   const session = await stripe().checkout.sessions.create({
-    mode: mode === '3x' ? 'subscription' : 'payment',
-    line_items: [{ price: prix, quantity: 1 }],
+    mode: troisFois ? 'subscription' : 'payment',
+    line_items: [
+      troisFois
+        ? { quantity: 1, price_data: { currency: 'eur', unit_amount: Math.round(prix.montantCentimes / 3), recurring: { interval: 'month' }, product_data: { name: `${nomProduit}, paiement en 3 fois` }, tax_behavior: 'inclusive' } }
+        : { quantity: 1, price_data: { currency: 'eur', unit_amount: prix.montantCentimes, product_data: { name: nomProduit }, tax_behavior: 'inclusive' } },
+    ],
     client_reference_id: utilisateur.id,
     customer_email: utilisateur.email,
     metadata,
-    ...(mode === '3x' ? { subscription_data: { metadata } } : { customer_creation: 'always' as const, invoice_creation: { enabled: true, invoice_data: { metadata } } }),
+    ...(troisFois ? { subscription_data: { metadata } } : { customer_creation: 'always' as const, invoice_creation: { enabled: true, invoice_data: { metadata } } }),
     allow_promotion_codes: true,
     billing_address_collection: 'required',
     tax_id_collection: { enabled: true },
     locale: 'fr',
     success_url: `${site}/paiement/merci?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${site}/paiement`,
+    cancel_url: `${site}/paiement?formule=${formule}`,
   });
   if (!session.url) return { erreur: 'Paiement indisponible pour le moment, réessaie.' };
   redirect(session.url);

@@ -3,14 +3,30 @@ import type Stripe from 'stripe';
 import { accesDepuisSession, etatAcces, finPaiement3Fois, type EtatAcces } from './acces';
 import { utilisateurConnecte, type Utilisateur } from './auth/session';
 import { executer, une, versSql } from './db';
+import { type DejaPaye, type Formule } from './formules';
 import { stripe } from './stripe';
 
 /** Utilisateur connecté et état de son accès. */
-export async function utilisateurEtAcces(): Promise<{ utilisateur: Utilisateur | null; acces: EtatAcces }> {
+export async function utilisateurEtAcces(): Promise<{ utilisateur: Utilisateur | null; acces: EtatAcces; deja: DejaPaye | null }> {
   const utilisateur = await utilisateurConnecte();
-  if (!utilisateur) return { utilisateur: null, acces: { ok: false, raison: 'aucun' } };
-  const ligne = await une<{ statut: 'actif' | 'rembourse' | 'suspendu'; expire_le: Date }>('SELECT statut, expire_le FROM acces WHERE utilisateur_id = ?', [utilisateur.id]);
-  return { utilisateur, acces: etatAcces(ligne && { statut: ligne.statut, expire_le: new Date(ligne.expire_le).toISOString() }) };
+  if (!utilisateur) return { utilisateur: null, acces: { ok: false, raison: 'aucun' }, deja: null };
+  const ligne = await une<{ statut: 'actif' | 'rembourse' | 'suspendu'; formule: Formule; expire_le: Date; montant: number | null }>(
+    'SELECT statut, formule, expire_le, montant_ttc_centimes AS montant FROM acces WHERE utilisateur_id = ?',
+    [utilisateur.id],
+  );
+  const acces = etatAcces(ligne && { statut: ligne.statut, expire_le: new Date(ligne.expire_le).toISOString() });
+  // Le montant déjà payé n'est déductible que si l'accès est en cours.
+  const deja = acces.ok && ligne ? { formule: ligne.formule, montantCentimes: ligne.montant } : null;
+  return { utilisateur, acces, deja };
+}
+
+/** Nombre de formules vendues ce mois-ci (pour limiter les places avec visio). */
+export async function venduesCeMois(formule: Formule): Promise<number> {
+  const debut = new Date();
+  debut.setUTCDate(1);
+  debut.setUTCHours(0, 0, 0, 0);
+  const r = await une<{ n: number }>("SELECT COUNT(*) AS n FROM acces WHERE formule = ? AND statut = 'actif' AND paye_le >= ?", [formule, versSql(debut)]);
+  return Number(r?.n ?? 0);
 }
 
 /**
@@ -29,16 +45,18 @@ export async function enregistrerPaiement(session: Stripe.Checkout.Session): Pro
     metadata: session.metadata,
   });
   if (!ligne) return false;
-  const deja = await une<{ s: string | null }>('SELECT stripe_checkout_session AS s FROM acces WHERE utilisateur_id = ?', [ligne.user_id]);
+  const deja = await une<{ s: string | null; montant: number | null }>('SELECT stripe_checkout_session AS s, montant_ttc_centimes AS montant FROM acces WHERE utilisateur_id = ?', [ligne.user_id]);
   if (deja?.s === session.id) return true;
+  // Montée en gamme : on cumule ce qui a été payé (le forfait précédent a été déduit du prix).
+  if (session.metadata?.montee === 'oui' && deja?.montant && ligne.montant_ttc_centimes !== null) ligne.montant_ttc_centimes += deja.montant;
   const d = (iso: string | null) => (iso ? versSql(new Date(iso)) : null);
   await executer(
-    `INSERT INTO acces (utilisateur_id, statut, mode_paiement, paye_le, expire_le, montant_ttc_centimes, stripe_checkout_session, stripe_customer, stripe_subscription, renonciation_retractation_le)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE statut = VALUES(statut), mode_paiement = VALUES(mode_paiement), paye_le = VALUES(paye_le), expire_le = VALUES(expire_le),
+    `INSERT INTO acces (utilisateur_id, statut, formule, mode_paiement, paye_le, expire_le, montant_ttc_centimes, stripe_checkout_session, stripe_customer, stripe_subscription, renonciation_retractation_le)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE statut = VALUES(statut), formule = VALUES(formule), mode_paiement = VALUES(mode_paiement), paye_le = VALUES(paye_le), expire_le = VALUES(expire_le),
        montant_ttc_centimes = VALUES(montant_ttc_centimes), stripe_checkout_session = VALUES(stripe_checkout_session), stripe_customer = VALUES(stripe_customer),
        stripe_subscription = VALUES(stripe_subscription), renonciation_retractation_le = VALUES(renonciation_retractation_le)`,
-    [ligne.user_id, ligne.statut, ligne.mode_paiement, d(ligne.paye_le), d(ligne.expire_le), ligne.montant_ttc_centimes, ligne.stripe_checkout_session, ligne.stripe_customer, ligne.stripe_subscription, d(ligne.renonciation_retractation_le)],
+    [ligne.user_id, ligne.statut, ligne.formule, ligne.mode_paiement, d(ligne.paye_le), d(ligne.expire_le), ligne.montant_ttc_centimes, ligne.stripe_checkout_session, ligne.stripe_customer, ligne.stripe_subscription, d(ligne.renonciation_retractation_le)],
   );
 
   // Paiement en 3 fois : l'abonnement mensuel s'arrête tout seul après la 3e échéance.

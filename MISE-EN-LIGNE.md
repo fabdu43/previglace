@@ -8,6 +8,7 @@ Seuls le paiement (Stripe) et l'assistant IA (API Claude) sont des services ext�
 1. cPanel > **Bases de données MySQL** : créer une base (ex. `xxx_previglace`) et un utilisateur avec un mot de passe fort,
    puis ajouter l'utilisateur à la base avec **tous les privilèges**.
 2. cPanel > **phpMyAdmin** : sélectionner la base, onglet **Importer**, choisir `db/schema.sql`, Exécuter.
+   (Base créée avec une ancienne version : importer aussi les fichiers de `db/migrations/` dans l'ordre.)
 3. Noter l'adresse de connexion : `mysql://UTILISATEUR:MOT_DE_PASSE@localhost:3306/NOM_DE_LA_BASE` → `DATABASE_URL`.
 
 ## 2. Adresse e-mail d'envoi
@@ -18,11 +19,13 @@ Seuls le paiement (Stripe) et l'assistant IA (API Claude) sont des services ext�
 
 ## 3. Stripe (paiement)
 
-1. Créer un produit « Forfait PréviGlace » avec un prix unique TTC → `STRIPE_PRICE_1X`.
-2. Optionnel, paiement en 3 fois : sur le même produit, un prix récurrent mensuel égal au tiers du forfait → `STRIPE_PRICE_3X`.
-3. Developers > Webhooks : ajouter `https://previglace.fr/api/stripe/webhook` avec les événements
+Les prix des trois formules (149 €, 390 €, 990 €) sont définis dans le logiciel : rien à créer dans Stripe.
+
+1. Developers > API keys : clé secrète → `STRIPE_SECRET_KEY`.
+2. Developers > Webhooks : ajouter `https://previglace.fr/api/stripe/webhook` avec les événements
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded` → `STRIPE_WEBHOOK_SECRET`.
-4. Settings > Public details : raison sociale, adresse, e-mail ; activer l'envoi des factures et reçus par e-mail.
+3. Settings > Public details : raison sociale, adresse, e-mail ; activer l'envoi des factures et reçus par e-mail.
+4. Paiement en 3 fois : mettre `PAIEMENT_3X=oui` quand tu le décides.
 
 ## 4. Application Node.js (cPanel > Setup Node.js App)
 

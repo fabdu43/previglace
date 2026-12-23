@@ -1,0 +1,188 @@
+/**
+ * Diagnostic gratuit : un questionnaire à cases transformé en projet complet,
+ * calculé par le moteur, sans aucun appel à l'IA (coût nul, tourne dans le navigateur).
+ */
+import { calculer, controlesBanquier, diagnostic as diagCoach, projetExemple, versExercice, type Alerte, type Investissement, type PointDeVente, type Projet } from '@/engine';
+
+export type Zone = 'bord-de-mer' | 'centre-ville' | 'montagne' | 'campagne';
+export type Ouverture = 'annee' | 'mars-octobre' | 'avril-septembre';
+
+export interface Reponses {
+  boutique: boolean;
+  marches: boolean;
+  stands: boolean;
+  ambulant: boolean;
+  zone: Zone;
+  ouverture: Ouverture;
+  clientsJourEte: number; // boutique, un jour moyen de juillet
+  panierTTC: number;
+  loyer: number; // HT par mois
+  marchesParSemaine: number; // en saison
+  joursStandsParAn: number;
+  sortiesAmbulantParMoisEte: number;
+  machineEtat: 'neuve' | 'occasion' | 'aucune';
+  machinePrix: number;
+  machineSavConnu: boolean;
+  travaux: number;
+  autresEquipements: number;
+  apport: number;
+  pretHonneur: number;
+  remuneration: number; // par mois, charges comprises
+  saisonniersEte: number;
+}
+
+export const REPONSES_PAR_DEFAUT: Reponses = {
+  boutique: true,
+  marches: false,
+  stands: false,
+  ambulant: false,
+  zone: 'bord-de-mer',
+  ouverture: 'mars-octobre',
+  clientsJourEte: 250,
+  panierTTC: 6,
+  loyer: 1_500,
+  marchesParSemaine: 2,
+  joursStandsParAn: 10,
+  sortiesAmbulantParMoisEte: 12,
+  machineEtat: 'neuve',
+  machinePrix: 11_000,
+  machineSavConnu: true,
+  travaux: 25_000,
+  autresEquipements: 35_000,
+  apport: 25_000,
+  pretHonneur: 0,
+  remuneration: 1_800,
+  saisonniersEte: 2,
+};
+
+/**
+ * Fréquentation relative par mois calendaire (janvier = 0), 1 = juillet.
+ * ⚠️ Valeurs d'exemple, à remplacer par les références métier.
+ */
+const SAISON: Record<Zone, number[]> = {
+  'bord-de-mer': [0.08, 0.1, 0.15, 0.3, 0.45, 0.7, 1, 1, 0.45, 0.2, 0.1, 0.12],
+  'centre-ville': [0.15, 0.2, 0.35, 0.5, 0.65, 0.85, 1, 0.95, 0.6, 0.35, 0.2, 0.3],
+  montagne: [0.5, 0.55, 0.35, 0.3, 0.25, 0.6, 1, 0.95, 0.3, 0.15, 0.2, 0.6],
+  campagne: [0.1, 0.15, 0.3, 0.45, 0.6, 0.8, 1, 0.95, 0.5, 0.3, 0.15, 0.2],
+};
+
+const MOIS_OUVERTS: Record<Ouverture, number[]> = {
+  annee: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+  'mars-octobre': [2, 3, 4, 5, 6, 7, 8, 9],
+  'avril-septembre': [3, 4, 5, 6, 7, 8],
+};
+
+const JOURS_MOIS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const ETE = [5, 6, 7]; // juin, juillet, août
+const SAISON_MARCHES = [4, 5, 6, 7, 8]; // mai à septembre
+const MOIS_STANDS = [3, 5, 6, 7, 11]; // avril, juin, juillet, août, décembre
+
+const cal = (f: (m: number) => number) => Array.from({ length: 12 }, (_, m) => f(m));
+
+export function projetDepuisReponses(r: Reponses): Projet {
+  const base = projetExemple();
+  const ouverts = MOIS_OUVERTS[r.ouverture];
+  const moisDebut = r.ouverture === 'annee' ? 1 : ouverts[0] + 1;
+  const ex = (c: number[]) => versExercice(c, moisDebut);
+  const joursBoutique = cal((m) => (ouverts.includes(m) ? Math.round((JOURS_MOIS[m] * 6) / 7) : 0));
+
+  const pdv: PointDeVente[] = [];
+  if (r.boutique) {
+    pdv.push({
+      id: 'boutique', type: 'boutique', nom: 'Boutique', actif: true,
+      joursPresence: ex(joursBoutique),
+      ca: { kind: 'frequentation', clientsParJour: ex(cal((m) => Math.round(r.clientsJourEte * SAISON[r.zone][m]))), panierMoyenTTC: r.panierTTC },
+      emplacement: { fixeMensuel: r.loyer },
+      tauxTva: 0.07,
+    });
+  }
+  if (r.marches) {
+    pdv.push({
+      id: 'marches', type: 'marche', nom: 'Marchés', actif: true,
+      joursPresence: ex(cal((m) => (SAISON_MARCHES.includes(m) ? Math.round(r.marchesParSemaine * 4.3) : 0))),
+      ca: { kind: 'parJour', caParJourTTC: 380 },
+      emplacement: { parJour: 18 }, fraisParJour: 25, tauxTva: 0.055,
+    });
+  }
+  if (r.stands) {
+    const parMois = r.joursStandsParAn / MOIS_STANDS.length;
+    pdv.push({
+      id: 'stands', type: 'stand', nom: 'Stands grande surface / événements', actif: true,
+      joursPresence: ex(cal((m) => (MOIS_STANDS.includes(m) ? Math.round(parMois) : 0))),
+      ca: { kind: 'parJour', caParJourTTC: 600 },
+      emplacement: { parJour: 50, pctCA: 0.06 }, fraisParJour: 25, tauxTva: 0.055,
+    });
+  }
+  if (r.ambulant) {
+    pdv.push({
+      id: 'ambulant', type: 'ambulant', nom: 'Vente ambulante', actif: true,
+      joursPresence: ex(cal((m) => Math.round(r.sortiesAmbulantParMoisEte * SAISON[r.zone][m] * (ouverts.includes(m) ? 1 : 0)))),
+      ca: { kind: 'parJour', caParJourTTC: 320 },
+      emplacement: { parJour: 30 }, fraisParJour: 10, tauxTva: 0.055,
+    });
+  }
+
+  const inv: Investissement[] = [];
+  if (r.travaux > 0) inv.push({ id: 'travaux', libelle: 'Travaux et agencement', montant: r.travaux, dureeAmortAns: 10 });
+  if (r.autresEquipements > 0) inv.push({ id: 'equipements', libelle: 'Vitrine, pasteurisateur, turbine, froid et mobilier', montant: r.autresEquipements, dureeAmortAns: 5 });
+  if (r.machineEtat !== 'aucune') {
+    inv.push({
+      id: 'italienne', libelle: 'Machine à glace italienne', montant: r.machinePrix, dureeAmortAns: 5,
+      equipement: {
+        type: 'machine-italienne', etat: r.machineEtat === 'neuve' ? 'neuf' : 'occasion', revisionFaite: false,
+        capaciteParHeure: r.machineEtat === 'neuve' ? 240 : 120, sav: r.machineSavConnu ? 'identifie' : 'inconnu',
+      },
+    });
+  }
+  if (r.ambulant) inv.push({ id: 'vehicule', libelle: 'Triporteur ou véhicule équipé', montant: 9_500, dureeAmortAns: 5 });
+
+  const etp = cal((m) => (ETE.includes(m) ? r.saisonniersEte : ouverts.includes(m) && r.saisonniersEte > 0 ? 0.5 : 0));
+
+  return {
+    ...base,
+    nom: 'Mon projet de glacier',
+    porteur: '',
+    ville: '',
+    moisDebut,
+    scenario: 'realiste',
+    etePourri: false,
+    pointsDeVente: pdv,
+    investissements: inv,
+    financement: {
+      apport: r.apport,
+      subventions: 0,
+      prets: [
+        ...(r.pretHonneur > 0 ? [{ libelle: 'Prêt d’honneur (0 %, 5 ans)', montant: r.pretHonneur, tauxAnnuel: 0, dureeMois: 60 }] : []),
+        { libelle: 'Prêt bancaire', montant: null, tauxAnnuel: 0.041, dureeMois: 84 },
+      ],
+    },
+    chargesFixes: base.chargesFixes.map((c) => ({ ...c, mensuel: c.libelle === 'Énergie' ? ex(cal((m) => (ouverts.includes(m) ? 300 + 300 * SAISON[r.zone][m] : 150))) : c.mensuel })),
+    personnel: { coutMensuelEtp: 2_350, etp: ex(etp), remunerationDirigeant: r.remuneration },
+    actionsCoach: [],
+    textes: {},
+  };
+}
+
+export interface ResultatDiagnostic {
+  projet: Projet;
+  problemes: Alerte[]; // bloquants d'abord, puis points d'attention
+  pointsForts: Alerte[];
+  tresorerieMin: number;
+  moisDifficiles: number;
+}
+
+export function lancerDiagnostic(r: Reponses): ResultatDiagnostic {
+  const projet = projetDepuisReponses(r);
+  const res = calculer(projet);
+  const alertes = controlesBanquier(projet, res);
+  const ordre = { bloquant: 0, attention: 1, ok: 2 };
+  const problemes = alertes.filter((a) => a.gravite !== 'ok').sort((a, b) => ordre[a.gravite] - ordre[b.gravite]);
+  const d = diagCoach(projet, res);
+  return {
+    projet,
+    problemes,
+    pointsForts: alertes.filter((a) => a.gravite === 'ok'),
+    tresorerieMin: Math.min(...res.mois.slice(0, 12).map((m) => m.tresorerieFin)),
+    moisDifficiles: d.flux.filter((v) => v < 0).length,
+  };
+}

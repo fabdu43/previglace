@@ -12,7 +12,7 @@ export const metadata = { title: 'Mon espace · PréviGlace' };
 export default async function Page() {
   if (modeDemo) return <Espace />;
 
-  const { utilisateur, acces } = await utilisateurEtAcces();
+  const { utilisateur, acces, deja } = await utilisateurEtAcces();
   if (!utilisateur) redirect('/connexion?suite=/app');
   if (!acces.ok) redirect('/paiement');
 
@@ -29,5 +29,5 @@ export default async function Page() {
   } catch {
     /* données illisibles : on repart de l'exemple */
   }
-  return <Espace enLigne={{ id: ligne.id, projet: completerProjet(donnees) }} expireLe={acces.expireLe.toISOString()} />;
+  return <Espace enLigne={{ id: ligne.id, projet: completerProjet(donnees) }} expireLe={acces.expireLe.toISOString()} formule={deja?.formule} lienVisio={process.env.LIEN_RESERVATION_VISIO || undefined} />;
 }

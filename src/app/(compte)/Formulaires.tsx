@@ -6,11 +6,12 @@ import { connecter, inscrire, motDePasseOublie, nouveauMotDePasse, type EtatForm
 
 const vide: EtatFormulaire = {};
 
-export function FormInscription() {
+export function FormInscription({ formule }: { formule?: string }) {
   const [etat, action, enCours] = useActionState(inscrire, vide);
   return (
     <form action={action} className="grid" style={{ gap: 12 }}>
       <Message {...etat} />
+      <input type="hidden" name="formule" value={formule ?? ''} />
       <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <label className="f">Prénom<input name="prenom" autoComplete="given-name" required /></label>
         <label className="f">Nom<input name="nom" autoComplete="family-name" /></label>

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Assistant } from '@/components/Assistant';
 import { Coach } from '@/components/Coach';
 import { Dossier } from '@/components/Dossier';
@@ -8,6 +8,9 @@ import { Hypotheses } from '@/components/Hypotheses';
 import { Previsionnel } from '@/components/Previsionnel';
 import { deconnecter } from '@/app/(compte)/actions';
 import { calculer, controlesBanquier, diagnostic, type Projet } from '@/engine';
+import { CLE_DIAGNOSTIC } from '@/app/diagnostic/Questionnaire';
+import { FORMULES, type Formule } from '@/lib/formules';
+import { completerProjet } from '@/lib/projet';
 import { useProjet, type EtatSauvegarde } from '@/lib/useProjet';
 
 const ONGLETS = [
@@ -27,8 +30,18 @@ const LIBELLE_SAUVEGARDE: Record<EtatSauvegarde, string> = {
   erreur: 'Échec de l’enregistrement, vérifie ta connexion',
 };
 
-export function Espace({ enLigne, expireLe }: { enLigne?: { id: string; projet: Projet }; expireLe?: string }) {
+export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { id: string; projet: Projet }; expireLe?: string; formule?: Formule; lienVisio?: string }) {
   const { projet, setProjet, maj, reinitialiser, sauvegarde } = useProjet(enLigne);
+  const [diagGratuit, setDiagGratuit] = useState<Projet | null>(null);
+  useEffect(() => {
+    try {
+      const brut = localStorage.getItem(CLE_DIAGNOSTIC);
+      if (brut) setDiagGratuit(completerProjet(JSON.parse(brut)));
+    } catch {
+      /* rien à reprendre */
+    }
+  }, []);
+  const exemple = projet.nom === 'Les Glaces de Léa';
   const [onglet, setOnglet] = useState<Onglet>('previsionnel');
   const r = useMemo(() => calculer(projet), [projet]);
   const alertes = useMemo(() => controlesBanquier(projet, r), [projet, r]);
@@ -54,10 +67,24 @@ export function Espace({ enLigne, expireLe }: { enLigne?: { id: string; projet: 
         </div>
       </header>
       <main className="wrap" style={{ paddingBottom: 60 }}>
-        {enLigne && projet.nom === 'Les Glaces de Léa' && (
+        {exemple && diagGratuit && (
+          <div className="al ok noprint" style={{ marginTop: 12 }}>
+            <span className="pastille" aria-hidden />
+            <div style={{ flex: 1 }}><b>Tu as fait le diagnostic gratuit.</b><span className="small">Reprends tes réponses comme point de départ, puis affine-les dans « Mes hypothèses ».</span></div>
+            <button type="button" className="btn sm" onClick={() => { setProjet(diagGratuit); localStorage.removeItem(CLE_DIAGNOSTIC); setDiagGratuit(null); }}>Reprendre mon diagnostic</button>
+          </div>
+        )}
+        {enLigne && exemple && !diagGratuit && (
           <div className="al attention noprint" style={{ marginTop: 12 }}>
             <span className="pastille" aria-hidden />
             <div><b>Ton espace démarre avec le projet d’exemple de Léa.</b><span className="small">Remplace ses chiffres par les tiens dans « Mes hypothèses » : tout est enregistré automatiquement.</span></div>
+          </div>
+        )}
+        {formule && FORMULES[formule].visio && (
+          <div className="al ok noprint" style={{ marginTop: 12 }}>
+            <span className="pastille" aria-hidden />
+            <div style={{ flex: 1 }}><b>Formule {FORMULES[formule].nom} : tes visios avec un expert glacier</b><span className="small">Réserve ton créneau quand ton prévisionnel est bien avancé, pour en tirer le maximum.</span></div>
+            {lienVisio && <a className="btn sm" href={lienVisio} target="_blank" rel="noopener noreferrer">Réserver ma visio</a>}
           </div>
         )}
         <nav className="tabs" aria-label="Sections">
@@ -68,7 +95,12 @@ export function Espace({ enLigne, expireLe }: { enLigne?: { id: string; projet: 
         {onglet === 'coach' && <Coach projet={projet} setProjet={setProjet} r={r} d={d} />}
         {onglet === 'assistant' && <Assistant projet={projet} />}
         {onglet === 'dossier' && <Dossier projet={projet} maj={maj} r={r} alertes={alertes} d={d} />}
-        {expireLe && <p className="small mut noprint" style={{ marginTop: 30 }}>Ton accès est ouvert jusqu’au {new Date(expireLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>}
+        {expireLe && (
+          <p className="small mut noprint" style={{ marginTop: 30 }}>
+            {formule && <>Formule {FORMULES[formule].nom}. </>}Ton accès est ouvert jusqu’au {new Date(expireLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.
+            {formule && formule !== 'accompagnement' && <> <Link href="/paiement">Passer à la formule supérieure</Link> (ce que tu as payé est déduit).</>}
+          </p>
+        )}
       </main>
     </>
   );

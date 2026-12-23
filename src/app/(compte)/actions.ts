@@ -26,7 +26,8 @@ export async function inscrire(_: EtatFormulaire, f: FormData): Promise<EtatForm
   } catch (e) {
     console.error('E-mail de bienvenue non envoyé', e);
   }
-  redirect('/paiement');
+  const formule = texte(f, 'formule');
+  redirect(/^[a-z]+$/.test(formule) ? `/paiement?formule=${formule}` : '/paiement');
 }
 
 export async function connecter(_: EtatFormulaire, f: FormData): Promise<EtatFormulaire> {

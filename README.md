@@ -20,12 +20,21 @@ son business plan et son dossier banque, avec un coach IA qui challenge les chif
 
 Les références métier (`src/engine/references.ts`) sont des **valeurs d'exemple** à remplacer par celles de Fabien.
 
+## Diagnostic gratuit et formules
+
+- **Diagnostic gratuit** (`/diagnostic`) : questionnaire à cases, calcul fait dans le navigateur par le moteur, **aucun appel à l'IA**
+  (coût nul). Il montre le nombre de points faibles, en détaille un seul, floute les autres et affiche la trésorerie sans les solutions.
+  Les réponses sont reprises dans l'espace client après l'achat.
+- **Trois formules** (`src/lib/formules.ts`) : Dossier 149 €, Dossier + coaching 390 € (1 h de visio), Accompagnement 990 €.
+  Montée en gamme avec déduction de ce qui a été payé, places limitées par mois pour les formules avec visio,
+  paiement en 3 fois activable (`PAIEMENT_3X`). L'IA n'est accessible qu'aux clients qui ont payé.
+
 ## Comptes clients et paiement
 
 - **Comptes** (code maison, base MySQL / MariaDB du serveur) : inscription, connexion, mot de passe oublié par e-mail,
   confirmation d'adresse, mots de passe chiffrés (scrypt), sessions en cookie sécurisé, blocage après 5 essais ratés.
   Schéma : `db/schema.sql`. Un projet par client, enregistré automatiquement.
-- **Stripe** : forfait unique en 1 fois, ou en 3 fois (abonnement mensuel arrêté automatiquement après la 3e échéance),
+- **Stripe** : paiement unique en 1 fois, ou en 3 fois (abonnement mensuel arrêté automatiquement après la 3e échéance),
   codes promo, facture automatique, case CGV et renonciation au droit de rétractation (L221-28).
   Le webhook `/api/stripe/webhook` ouvre l'accès pour `DUREE_ACCES_MOIS` mois (12 par défaut) et le ferme après un remboursement.
 - **E-mails** : envoyés en SMTP depuis une adresse @previglace.fr.

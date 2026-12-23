@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS projets (
 CREATE TABLE IF NOT EXISTS acces (
   utilisateur_id CHAR(36) NOT NULL PRIMARY KEY,
   statut ENUM('actif', 'rembourse', 'suspendu') NOT NULL,
+  formule ENUM('dossier', 'coaching', 'accompagnement') NOT NULL DEFAULT 'dossier',
   mode_paiement ENUM('1x', '3x', 'offert') NOT NULL,
   paye_le DATETIME NOT NULL,
   expire_le DATETIME NOT NULL,
@@ -69,5 +70,6 @@ CREATE TABLE IF NOT EXISTS acces (
   modifie_le DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY acces_session (stripe_checkout_session),
   KEY acces_customer (stripe_customer),
+  KEY acces_formule_paye (formule, paye_le),
   CONSTRAINT acces_utilisateur_fk FOREIGN KEY (utilisateur_id) REFERENCES utilisateurs (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

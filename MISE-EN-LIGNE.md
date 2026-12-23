@@ -1,16 +1,22 @@
-# Mise en ligne de PréviGlace
+# Mise en ligne de PréviGlace sur o2switch
 
-## 1. Supabase (base de données et comptes)
+Tout tourne sur le serveur o2switch : le site (Node.js), la base de données (MySQL) et les e-mails (@previglace.fr).
+Seuls le paiement (Stripe) et l'assistant IA (API Claude) sont des services extérieurs.
 
-1. Créer un projet sur supabase.com, région Europe (Paris ou Francfort).
-2. SQL Editor : coller et exécuter `supabase/migrations/0001_comptes_projets_acces.sql`.
-3. Authentication > URL Configuration : Site URL = `https://previglace.fr`, Redirect URLs = `https://previglace.fr/auth/confirm`.
-4. Authentication > Email Templates (confirmation et mot de passe oublié) : remplacer le lien par
-   `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&suite=/paiement`
-   (pour « Reset password » : `type=recovery&suite=/nouveau-mot-de-passe`).
-5. Project Settings > API Keys : récupérer l'URL, la clé publishable et la clé secrète.
+## 1. Base de données (cPanel)
 
-## 2. Stripe (paiement)
+1. cPanel > **Bases de données MySQL** : créer une base (ex. `xxx_previglace`) et un utilisateur avec un mot de passe fort,
+   puis ajouter l'utilisateur à la base avec **tous les privilèges**.
+2. cPanel > **phpMyAdmin** : sélectionner la base, onglet **Importer**, choisir `db/schema.sql`, Exécuter.
+3. Noter l'adresse de connexion : `mysql://UTILISATEUR:MOT_DE_PASSE@localhost:3306/NOM_DE_LA_BASE` → `DATABASE_URL`.
+
+## 2. Adresse e-mail d'envoi
+
+1. cPanel > **Comptes de messagerie** : créer (ou réutiliser) `contact@previglace.fr`.
+2. « Connect Devices » / « Configurer le client de messagerie » : relever le serveur SMTP sortant et le port SSL (465).
+   → `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`.
+
+## 3. Stripe (paiement)
 
 1. Créer un produit « Forfait PréviGlace » avec un prix unique TTC → `STRIPE_PRICE_1X`.
 2. Optionnel, paiement en 3 fois : sur le même produit, un prix récurrent mensuel égal au tiers du forfait → `STRIPE_PRICE_3X`.
@@ -18,14 +24,19 @@
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded` → `STRIPE_WEBHOOK_SECRET`.
 4. Settings > Public details : raison sociale, adresse, e-mail ; activer l'envoi des factures et reçus par e-mail.
 
-## 3. Serveur
+## 4. Application Node.js (cPanel > Setup Node.js App)
 
-Le site est une application Node.js (Next.js). Sur le serveur :
+1. Domaine previglace.fr ajouté dans cPanel (Domaines), certificat HTTPS actif (AutoSSL / Let's Encrypt).
+2. Récupérer le code du dépôt GitHub dans un dossier, par exemple `~/previglace` (cPanel > Git Version Control, ou Terminal).
+3. **Create Application** : Node.js 20 ou plus, mode Production, dossier `previglace`, URL `previglace.fr`,
+   fichier de démarrage `.next/standalone/server.js`.
+4. Ajouter toutes les variables de `.env.example` dans « Environment variables ».
+5. Dans le Terminal cPanel (après avoir collé la commande « source … » affichée par Setup Node.js App) :
+   ```bash
+   cd ~/previglace
+   npm ci
+   npm run build
+   ```
+6. Redémarrer l'application (bouton Restart). Le site répond sur https://previglace.fr.
 
-```bash
-npm ci
-npm run build
-# puis lancer .next/standalone/server.js avec Node 20 ou plus (copier .next/static et public à côté)
-```
-
-Renseigner toutes les variables de `.env.example` dans l'environnement du serveur, puis pointer previglace.fr dessus en HTTPS.
+Mise à jour du site plus tard : récupérer le nouveau code, relancer `npm ci && npm run build`, puis Restart.

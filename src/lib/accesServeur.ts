@@ -1,17 +1,16 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import { accesDepuisSession, etatAcces, finPaiement3Fois, type EtatAcces } from './acces';
+import { utilisateurConnecte, type Utilisateur } from './auth/session';
+import { executer, une, versSql } from './db';
 import { stripe } from './stripe';
-import { supabaseAdmin, supabaseServeur } from './supabase/server';
 
 /** Utilisateur connecté et état de son accès. */
-export async function utilisateurEtAcces(): Promise<{ userId: string | null; email: string | null; prenom: string; acces: EtatAcces }> {
-  const supabase = await supabaseServeur();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return { userId: null, email: null, prenom: '', acces: { ok: false, raison: 'aucun' } };
-  const { data: ligne } = await supabase.from('acces').select('statut, expire_le').eq('user_id', user.id).maybeSingle();
-  return { userId: user.id, email: user.email ?? null, prenom: String(user.user_metadata?.prenom ?? ''), acces: etatAcces(ligne) };
+export async function utilisateurEtAcces(): Promise<{ utilisateur: Utilisateur | null; acces: EtatAcces }> {
+  const utilisateur = await utilisateurConnecte();
+  if (!utilisateur) return { utilisateur: null, acces: { ok: false, raison: 'aucun' } };
+  const ligne = await une<{ statut: 'actif' | 'rembourse' | 'suspendu'; expire_le: Date }>('SELECT statut, expire_le FROM acces WHERE utilisateur_id = ?', [utilisateur.id]);
+  return { utilisateur, acces: etatAcces(ligne && { statut: ligne.statut, expire_le: new Date(ligne.expire_le).toISOString() }) };
 }
 
 /**
@@ -30,11 +29,17 @@ export async function enregistrerPaiement(session: Stripe.Checkout.Session): Pro
     metadata: session.metadata,
   });
   if (!ligne) return false;
-  const admin = supabaseAdmin();
-  const { data: existante } = await admin.from('acces').select('stripe_checkout_session').eq('user_id', ligne.user_id).maybeSingle();
-  if (existante?.stripe_checkout_session === session.id) return true;
-  const { error } = await admin.from('acces').upsert(ligne, { onConflict: 'user_id' });
-  if (error) throw new Error(`Écriture de l’accès impossible : ${error.message}`);
+  const deja = await une<{ s: string | null }>('SELECT stripe_checkout_session AS s FROM acces WHERE utilisateur_id = ?', [ligne.user_id]);
+  if (deja?.s === session.id) return true;
+  const d = (iso: string | null) => (iso ? versSql(new Date(iso)) : null);
+  await executer(
+    `INSERT INTO acces (utilisateur_id, statut, mode_paiement, paye_le, expire_le, montant_ttc_centimes, stripe_checkout_session, stripe_customer, stripe_subscription, renonciation_retractation_le)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE statut = VALUES(statut), mode_paiement = VALUES(mode_paiement), paye_le = VALUES(paye_le), expire_le = VALUES(expire_le),
+       montant_ttc_centimes = VALUES(montant_ttc_centimes), stripe_checkout_session = VALUES(stripe_checkout_session), stripe_customer = VALUES(stripe_customer),
+       stripe_subscription = VALUES(stripe_subscription), renonciation_retractation_le = VALUES(renonciation_retractation_le)`,
+    [ligne.user_id, ligne.statut, ligne.mode_paiement, d(ligne.paye_le), d(ligne.expire_le), ligne.montant_ttc_centimes, ligne.stripe_checkout_session, ligne.stripe_customer, ligne.stripe_subscription, d(ligne.renonciation_retractation_le)],
+  );
 
   // Paiement en 3 fois : l'abonnement mensuel s'arrête tout seul après la 3e échéance.
   if (ligne.stripe_subscription) {
@@ -48,7 +53,5 @@ export async function enregistrerPaiement(session: Stripe.Checkout.Session): Pro
 }
 
 export async function marquerRembourse(customerId: string) {
-  const admin = supabaseAdmin();
-  const { error } = await admin.from('acces').update({ statut: 'rembourse', updated_at: new Date().toISOString() }).eq('stripe_customer', customerId);
-  if (error) throw new Error(error.message);
+  await executer("UPDATE acces SET statut = 'rembourse' WHERE stripe_customer = ?", [customerId]);
 }

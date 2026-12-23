@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { projetExemple, type Projet } from '@/engine';
 import { completerProjet } from './projet';
-import { supabaseNavigateur } from './supabase/client';
+import { enregistrerProjet } from '@/app/app/actions';
 
 const CLE = 'previglace:projet:v1';
 
@@ -43,8 +43,12 @@ export function useProjet(enLigne?: { id: string; projet: Projet }) {
     }
     setSauvegarde('en-cours');
     const t = setTimeout(async () => {
-      const { error } = await supabaseNavigateur().from('projets').update({ donnees: projet, nom: projet.nom }).eq('id', enLigne.id);
-      setSauvegarde(error ? 'erreur' : 'enregistre');
+      try {
+        const r = await enregistrerProjet(enLigne.id, projet);
+        setSauvegarde(r.ok ? 'enregistre' : 'erreur');
+      } catch {
+        setSauvegarde('erreur');
+      }
     }, 1000);
     return () => clearTimeout(t);
   }, [projet, charge, enLigne]);

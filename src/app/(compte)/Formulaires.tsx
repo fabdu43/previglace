@@ -48,11 +48,12 @@ export function FormOubli() {
   );
 }
 
-export function FormNouveauMotDePasse() {
+export function FormNouveauMotDePasse({ jeton }: { jeton: string }) {
   const [etat, action, enCours] = useActionState(nouveauMotDePasse, vide);
   return (
     <form action={action} className="grid" style={{ gap: 12 }}>
       <Message {...etat} />
+      <input type="hidden" name="jeton" value={jeton} />
       <label className="f">Nouveau mot de passe<input name="motDePasse" type="password" autoComplete="new-password" minLength={8} required /></label>
       <button className="btn" type="submit" disabled={enCours}>Enregistrer</button>
     </form>

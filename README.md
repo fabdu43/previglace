@@ -22,14 +22,16 @@ Les références métier (`src/engine/references.ts`) sont des **valeurs d'exemp
 
 ## Comptes clients et paiement
 
-- **Supabase** : inscription, connexion, mot de passe oublié, un projet par client enregistré automatiquement,
-  sécurité par client (chaque client ne voit que ses données). Schéma : `supabase/migrations/0001_comptes_projets_acces.sql`.
+- **Comptes** (code maison, base MySQL / MariaDB du serveur) : inscription, connexion, mot de passe oublié par e-mail,
+  confirmation d'adresse, mots de passe chiffrés (scrypt), sessions en cookie sécurisé, blocage après 5 essais ratés.
+  Schéma : `db/schema.sql`. Un projet par client, enregistré automatiquement.
 - **Stripe** : forfait unique en 1 fois, ou en 3 fois (abonnement mensuel arrêté automatiquement après la 3e échéance),
   codes promo, facture automatique, case CGV et renonciation au droit de rétractation (L221-28).
   Le webhook `/api/stripe/webhook` ouvre l'accès pour `DUREE_ACCES_MOIS` mois (12 par défaut) et le ferme après un remboursement.
-- Sans variables Supabase, le site tourne en **mode démo** (pas de compte, projet gardé dans le navigateur).
+- **E-mails** : envoyés en SMTP depuis une adresse @previglace.fr.
+- Sans `DATABASE_URL`, le site tourne en **mode démo** (pas de compte, projet gardé dans le navigateur).
 
-Variables à renseigner : voir `.env.example`. Mise en place pas à pas : `MISE-EN-LIGNE.md`.
+Variables à renseigner : voir `.env.example`. Mise en ligne pas à pas sur o2switch : `MISE-EN-LIGNE.md`.
 
 ## Lancer en local
 
@@ -39,7 +41,8 @@ npm test          # tests du moteur de calcul
 npm run dev       # http://localhost:3000
 ```
 
-Pour l'assistant IA, définir `ANTHROPIC_API_KEY` dans `.env.local`.
+Pour tester les comptes en local : une base MySQL ou MariaDB, `db/schema.sql` importé, et `DATABASE_URL` dans `.env.local`.
+Pour l'assistant IA, définir `ANTHROPIC_API_KEY`.
 
 ## Prochaines étapes
 

@@ -1,9 +1,8 @@
 'use server';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { utilisateurConnecte } from '@/lib/auth/session';
 import { urlSite } from '@/lib/config';
 import { PRIX, stripe } from '@/lib/stripe';
-import { supabaseServeur } from '@/lib/supabase/server';
 
 export type EtatPaiement = { erreur?: string };
 
@@ -14,20 +13,17 @@ export async function payer(_: EtatPaiement, f: FormData): Promise<EtatPaiement>
   const prix = mode === '3x' ? PRIX.troisFois : PRIX.unFois;
   if (!prix) return { erreur: 'Le paiement n’est pas encore configuré.' };
 
-  const supabase = await supabaseServeur();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect('/connexion?suite=/paiement');
+  const utilisateur = await utilisateurConnecte();
+  if (!utilisateur) redirect('/connexion?suite=/paiement');
 
-  const h = await headers();
-  const hote = h.get('x-forwarded-host') ?? h.get('host');
-  const site = process.env.NEXT_PUBLIC_SITE_URL ? urlSite() : `${h.get('x-forwarded-proto') ?? 'https'}://${hote}`;
-  const metadata = { user_id: data.user.id, renonciation_le: new Date().toISOString() };
+  const site = await urlSite();
+  const metadata = { user_id: utilisateur.id, renonciation_le: new Date().toISOString() };
 
   const session = await stripe().checkout.sessions.create({
     mode: mode === '3x' ? 'subscription' : 'payment',
     line_items: [{ price: prix, quantity: 1 }],
-    client_reference_id: data.user.id,
-    customer_email: data.user.email,
+    client_reference_id: utilisateur.id,
+    customer_email: utilisateur.email,
     metadata,
     ...(mode === '3x' ? { subscription_data: { metadata } } : { customer_creation: 'always' as const, invoice_creation: { enabled: true, invoice_data: { metadata } } }),
     allow_promotion_codes: true,

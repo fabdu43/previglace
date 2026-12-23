@@ -10,8 +10,9 @@ export const metadata = { title: 'Paiement · PréviGlace' };
 
 export default async function Page() {
   if (modeDemo) redirect('/app');
-  const { userId, prenom, acces } = await utilisateurEtAcces();
-  if (!userId) redirect('/connexion?suite=/paiement');
+  const { utilisateur, acces } = await utilisateurEtAcces();
+  if (!utilisateur) redirect('/connexion?suite=/paiement');
+  const prenom = utilisateur.prenom;
   if (acces.ok) redirect('/app');
   const mois = dureeAccesMois();
   return (

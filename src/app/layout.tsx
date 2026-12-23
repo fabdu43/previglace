@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+// Rendu à la demande : l'état (compte, accès, mode démo) dépend du serveur au moment de la requête.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'PréviGlace : ton dossier banque de glacier',
   description: 'Prévisionnel, business plan et dossier banque pour les projets de glacier, construits avec les vrais chiffres du métier.',

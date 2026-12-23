@@ -1,6 +1,7 @@
 /**
  * Règles d'accès au logiciel : forfait unique, durée limitée, pas d'essai gratuit.
  * Fonctions pures, testées, utilisées par le webhook Stripe et par les pages protégées.
+ * (`user_id` = identifiant de l'utilisateur dans la table `utilisateurs`.)
  */
 
 export type ModePaiement = '1x' | '3x' | 'offert';

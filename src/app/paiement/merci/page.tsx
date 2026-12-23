@@ -8,13 +8,13 @@ export const metadata = { title: 'Merci · PréviGlace' };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ session_id?: string }> }) {
   const { session_id } = await searchParams;
-  const { userId } = await utilisateurEtAcces();
-  if (!userId) redirect('/connexion?suite=/app');
+  const { utilisateur } = await utilisateurEtAcces();
+  if (!utilisateur) redirect('/connexion?suite=/app');
   let ok = false;
   if (session_id?.startsWith('cs_')) {
     const session = await stripe().checkout.sessions.retrieve(session_id);
     // On ne valide que la session de l'utilisateur connecté.
-    if (session.client_reference_id === userId) ok = await enregistrerPaiement(session);
+    if (session.client_reference_id === utilisateur.id) ok = await enregistrerPaiement(session);
   }
   return (
     <Cadre titre={ok ? 'Merci, ton accès est ouvert' : 'Paiement en cours de validation'}>

@@ -5,21 +5,30 @@ import { modeDemo } from '@/lib/config';
 import { executer, une } from '@/lib/db';
 import { CONNAISSANCES } from '@/lib/interview/connaissances';
 import { CONSIGNES_INTERVIEW, executerOutil, lireInterview, memoirePourIA, OUTILS } from '@/lib/interview/interview';
+import { type Formule } from '@/lib/formules';
 import { completerProjet } from '@/lib/projet';
 import { resumePourIA } from '@/lib/resume';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 
+/**
+ * Modèle et limite selon la formule payée : formule Dossier (149 €) sur Sonnet avec une limite plus serrée,
+ * formules avec coaching (390 € et 990 €) sur Opus. Modèles réglables par variables d'environnement.
+ */
+function reglages(formule: Formule | undefined): { modele: string; quota: number } {
+  if (formule === 'dossier') return { modele: process.env.MODELE_INTERVIEW_DOSSIER || 'claude-sonnet-5-6', quota: 80 };
+  return { modele: process.env.MODELE_INTERVIEW_COACHING || 'claude-opus-5-6', quota: 250 };
+}
+
 // Limite d'usage par client (remise à zéro chaque jour et au redémarrage du serveur).
-const QUOTA_JOUR = 250;
 const compteurs = new Map<string, { jour: string; n: number }>();
-function quotaDepasse(cle: string): boolean {
+function quotaDepasse(cle: string, quota: number): boolean {
   const jour = new Date().toISOString().slice(0, 10);
   const c = compteurs.get(cle);
   if (!c || c.jour !== jour) { compteurs.set(cle, { jour, n: 1 }); return false; }
   c.n += 1;
-  return c.n > QUOTA_JOUR;
+  return c.n > quota;
 }
 
 const MAX_TOURS_OUTILS = 8;
@@ -50,8 +59,10 @@ function historique(projet: Projet): Anthropic.Beta.BetaMessageParam[] {
 export async function POST(req: Request) {
   let utilisateurId: string | null = null;
   let nomInscription: string | undefined;
+  let formule: Formule | undefined;
   if (!modeDemo) {
-    const { utilisateur, acces } = await utilisateurEtAcces();
+    const { utilisateur, acces, deja } = await utilisateurEtAcces();
+    formule = deja?.formule;
     if (!utilisateur || !acces.ok) return Response.json({ erreur: 'Connecte-toi pour utiliser le coach.' }, { status: 401 });
     utilisateurId = utilisateur.id;
     nomInscription = `${utilisateur.prenom} ${utilisateur.nom}`.trim() || undefined;
@@ -76,7 +87,8 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ erreur: 'Enregistrement impossible, vérifie ta connexion.' }, { status: 503 });
   }
-  if (quotaDepasse(utilisateurId ?? 'demo')) {
+  const { modele, quota } = reglages(formule);
+  if (quotaDepasse(utilisateurId ?? 'demo', quota)) {
     return Response.json({ erreur: 'Tu as beaucoup échangé avec le coach aujourd’hui. Tes réponses sont enregistrées : reprends demain.', projet }, { status: 429 });
   }
 
@@ -96,7 +108,7 @@ export async function POST(req: Request) {
   void (async () => {
     let fin: object;
     try {
-      fin = await traiter(projet, utilisateurId, contexte);
+      fin = await traiter(projet, utilisateurId, contexte, modele);
     } catch {
       fin = { projet, statut: 503, erreur: 'Coach indisponible. Ta réponse est enregistrée, réessaie dans un instant.' };
     }
@@ -112,7 +124,7 @@ export async function POST(req: Request) {
 }
 
 /** Échange avec le coach (boucle d'outils) ; renvoie le corps JSON final, avec un statut logique. */
-async function traiter(projetDepart: Projet, utilisateurId: string | null, contexte: string): Promise<object> {
+async function traiter(projetDepart: Projet, utilisateurId: string | null, contexte: string, modele: string): Promise<object> {
   let projet = projetDepart;
   try {
     // Sans clé API, le constructeur lève une erreur : elle est traitée plus bas.
@@ -121,19 +133,26 @@ async function traiter(projetDepart: Projet, utilisateurId: string | null, conte
     const textes: string[] = [];
     let widget: 'materiel' | undefined;
     for (let tour = 0; tour < MAX_TOURS_OUTILS; tour++) {
-      const reponse = await client.beta.messages.create({
-        model: 'claude-opus-5-5',
+      const params = {
+        model: modele,
         max_tokens: 8000,
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
-        output_config: { effort: 'low' },
+        output_config: { effort: 'low' as const },
         system: [
-          { type: 'text', text: `${CONSIGNES_INTERVIEW}\n\n# Base de connaissances (repères provisoires)\n${CONNAISSANCES}`, cache_control: { type: 'ephemeral' } },
-          { type: 'text', text: contexte },
+          { type: 'text' as const, text: `${CONSIGNES_INTERVIEW}\n\n# Base de connaissances (repères provisoires)\n${CONNAISSANCES}`, cache_control: { type: 'ephemeral' as const } },
+          { type: 'text' as const, text: contexte },
         ],
         tools: OUTILS as unknown as Anthropic.Beta.BetaTool[],
         messages: conversation,
-      });
+      };
+      let reponse: Anthropic.Beta.BetaMessage;
+      try {
+        // Repli automatique sur un autre modèle si le premier refuse la demande.
+        reponse = await client.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+      } catch (e) {
+        // Si ce modèle n'accepte pas le repli automatique, on refait l'appel sans.
+        if (!(e instanceof Anthropic.BadRequestError) || !/fallback/i.test(e.message)) throw e;
+        reponse = await client.beta.messages.create(params);
+      }
       if (reponse.stop_reason === 'refusal') {
         textes.push('Je ne peux pas répondre à ça. Revenons à ton projet de glacier.');
         break;

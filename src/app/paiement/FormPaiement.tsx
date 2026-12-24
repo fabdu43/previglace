@@ -7,7 +7,7 @@ import { payer, type EtatPaiement } from './actions';
 
 export type OffrePaiement = DefFormule & { montantCentimes: number; deductionCentimes: number; placesRestantes: number | null };
 
-export function FormPaiement({ offres, choixInitial, troisFoisPossible }: { offres: OffrePaiement[]; choixInitial: Formule; troisFoisPossible: boolean }) {
+export function FormPaiement({ offres, choixInitial, troisFoisPossible, seule = false }: { offres: OffrePaiement[]; choixInitial: Formule; troisFoisPossible: boolean; seule?: boolean }) {
   const [etat, action, enCours] = useActionState(payer, {} as EtatPaiement);
   const [formule, setFormule] = useState<Formule>(choixInitial);
   const [mode, setMode] = useState<'1x' | '3x'>('1x');
@@ -19,7 +19,7 @@ export function FormPaiement({ offres, choixInitial, troisFoisPossible }: { offr
       <Message {...etat} />
       <input type="hidden" name="formule" value={formule} />
       <input type="hidden" name="mode" value={mode} />
-      <div className="grid g3" role="radiogroup" aria-label="Formule">
+      {!seule && <div className="grid g3" role="radiogroup" aria-label="Formule">
         {offres.map((o) => (
           <button key={o.id} type="button" role="radio" aria-checked={o.id === formule} onClick={() => setFormule(o.id)} className="card"
             style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit', borderColor: o.id === formule ? 'var(--berry)' : undefined, boxShadow: o.id === formule ? '0 0 0 2px color-mix(in srgb, var(--berry) 25%, transparent)' : undefined }}>
@@ -32,9 +32,12 @@ export function FormPaiement({ offres, choixInitial, troisFoisPossible }: { offr
             )}
           </button>
         ))}
-      </div>
+      </div>}
       <div className="card">
-        <h3>{offre.nom}</h3>
+        {seule && <span className="small mut">Ta formule</span>}
+        <h3 style={seule ? { marginTop: 2 } : undefined}>{offre.nom}</h3>
+        {seule && offre.deductionCentimes > 0 && <p className="small mut" style={{ marginTop: 0 }}>{euros(offre.prixCentimes)} − {euros(offre.deductionCentimes)} déjà payés</p>}
+        {seule && offre.placesRestantes !== null && offre.placesRestantes <= 3 && <p className="small" style={{ color: 'var(--berry)', marginTop: 0 }}>{offre.placesRestantes === 0 ? 'Complet ce mois-ci' : `Plus que ${offre.placesRestantes} place${offre.placesRestantes > 1 ? 's' : ''} ce mois-ci`}</p>}
         <ul className="small" style={{ paddingLeft: 18 }}>{offre.inclus.map((x) => <li key={x}>{x}</li>)}</ul>
         {troisFoisPossible && (
           <div className="seg" role="group" aria-label="Mode de paiement" style={{ marginBottom: 10 }}>
@@ -56,7 +59,7 @@ export function FormPaiement({ offres, choixInitial, troisFoisPossible }: { offr
         <button className="btn" type="submit" disabled={enCours || complet} style={{ marginTop: 14 }}>
           {complet ? 'Complet ce mois-ci' : enCours ? 'Redirection vers le paiement sécurisé…' : 'Payer et accéder à mon espace'}
         </button>
-        <p className="small mut">Paiement sécurisé par Stripe. Facture envoyée par e-mail.</p>
+        <p className="small mut">Paiement sécurisé par Stripe. Facture envoyée par e-mail.{seule && <> <Link href="/paiement?changer=1">Changer de formule</Link></>}</p>
       </div>
     </form>
   );

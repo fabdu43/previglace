@@ -7,7 +7,7 @@ import { FormPaiement, type OffrePaiement } from './FormPaiement';
 
 export const metadata = { title: 'Paiement · PréviGlace' };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ formule?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ formule?: string; changer?: string }> }) {
   if (modeDemo) redirect('/app');
   const { utilisateur, acces, deja } = await utilisateurEtAcces();
   if (!utilisateur) redirect('/connexion?suite=/paiement');
@@ -22,15 +22,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   }
   if (offres.length === 0) redirect('/app');
 
-  const demandee = (await searchParams).formule;
+  const { formule: demandee, changer } = await searchParams;
+  // Formule déjà choisie (sur le site ou après le diagnostic) : on ne la redemande pas, on passe au paiement.
+  const dejaChoisie = !changer && estFormule(demandee) && offres.some((o) => o.id === demandee);
   const choix = estFormule(demandee) && offres.some((o) => o.id === demandee) ? demandee : offres.find((o) => o.id === 'coaching')?.id ?? offres[0].id;
-  const titre = deja ? 'Passer à la formule supérieure' : utilisateur.prenom ? `${utilisateur.prenom}, choisis ta formule` : 'Choisis ta formule';
+  const titre = dejaChoisie
+    ? 'Dernière étape : ton paiement'
+    : deja ? 'Passer à la formule supérieure' : utilisateur.prenom ? `${utilisateur.prenom}, choisis ta formule` : 'Choisis ta formule';
 
   return (
     <Cadre titre={titre} large>
       {deja && <p className="mut">Tu as la formule {FORMULES[deja.formule].nom} : ce que tu as déjà payé est déduit.</p>}
       {!deja && !acces.ok && acces.raison === 'expire' && <p className="mut">Ton accès précédent est arrivé à son terme : tu peux le renouveler ici.</p>}
-      <FormPaiement offres={offres} choixInitial={choix} troisFoisPossible={paiement3FoisActif()} />
+      <FormPaiement offres={dejaChoisie ? offres.filter((o) => o.id === choix) : offres} choixInitial={choix} troisFoisPossible={paiement3FoisActif()} seule={dejaChoisie} />
     </Cadre>
   );
 }

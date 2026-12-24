@@ -1,1 +1,1 @@
-# Branche de déploiement : site compilé depuis main (b2b9ed0). Ne pas modifier à la main.
+# Branche de déploiement : site compilé depuis main (9a9552b). Ne pas modifier à la main.

@@ -16,6 +16,9 @@
     },
     "/api/assistant": {},
     "/api/entretien": {},
+    "/api/interview": {
+      "maxDuration": 120
+    },
     "/api/stripe/webhook": {}
   }
 }

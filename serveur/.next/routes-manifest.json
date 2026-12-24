@@ -54,6 +54,12 @@
       "namedRegex": "^/api/entretien(?:/)?$"
     },
     {
+      "page": "/api/interview",
+      "regex": "^/api/interview(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/interview(?:/)?$"
+    },
+    {
       "page": "/api/stripe/webhook",
       "regex": "^/api/stripe/webhook(?:/)?$",
       "routeKeys": {},

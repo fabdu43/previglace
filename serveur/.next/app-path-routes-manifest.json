@@ -7,6 +7,7 @@
   "/_not-found/page": "/_not-found",
   "/api/assistant/route": "/api/assistant",
   "/api/entretien/route": "/api/entretien",
+  "/api/interview/route": "/api/interview",
   "/api/stripe/webhook/route": "/api/stripe/webhook",
   "/app/page": "/app",
   "/auth/verifier/route": "/auth/verifier",

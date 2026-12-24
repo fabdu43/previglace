@@ -7,8 +7,11 @@
  */
 import type { Investissement, TypeEquipement } from '@/engine';
 
-export type Fabrication = 'italienne' | 'bac' | 'les-deux' | 'achetee';
-export type CleMateriel = 'machine-italienne' | 'pasteurisateur' | 'turbine' | 'vitrine' | 'cellule' | 'conservateur' | 'mobilier' | 'vehicule';
+/** Ce que le glacier veut vendre (choix multiple) : chaque produit apporte son matériel. */
+export type Produit = 'italienne' | 'bac' | 'achetee' | 'granites' | 'sundaes' | 'milkshakes' | 'desserts' | 'batonnets' | 'gaufres';
+export type CleMateriel =
+  | 'machine-italienne' | 'pasteurisateur' | 'turbine' | 'vitrine' | 'cellule' | 'conservateur'
+  | 'granite' | 'batonnets' | 'nappages' | 'mixeur' | 'gaufrier' | 'mobilier' | 'vehicule';
 
 export interface LigneMateriel {
   cle: CleMateriel;
@@ -20,12 +23,21 @@ export interface LigneMateriel {
   sav: boolean;
 }
 
-export const FABRICATIONS: { v: Fabrication; l: string }[] = [
-  { v: 'italienne', l: 'De la glace à l’italienne' },
-  { v: 'bac', l: 'De la glace artisanale en bac' },
-  { v: 'les-deux', l: 'Les deux' },
-  { v: 'achetee', l: 'Je revends de la glace achetée toute faite' },
+export const PRODUITS: { v: Produit; l: string }[] = [
+  { v: 'italienne', l: 'Glace à l’italienne' },
+  { v: 'bac', l: 'Glace artisanale en bac et sorbets' },
+  { v: 'achetee', l: 'Glace achetée toute faite (bacs, pots, bâtonnets)' },
+  { v: 'granites', l: 'Granités' },
+  { v: 'sundaes', l: 'Sundaes et coupes glacées' },
+  { v: 'milkshakes', l: 'Milk-shakes et frappés' },
+  { v: 'desserts', l: 'Desserts glacés (bûches, vacherins, entremets)' },
+  { v: 'batonnets', l: 'Bâtonnets et esquimaux maison' },
+  { v: 'gaufres', l: 'Gaufres et crêpes' },
 ];
+
+export function estProduit(v: unknown): v is Produit {
+  return typeof v === 'string' && PRODUITS.some((p) => p.v === v);
+}
 
 interface DefMateriel {
   libelle: string;
@@ -43,33 +55,44 @@ export const MATERIELS: Record<CleMateriel, DefMateriel> = {
   vitrine: { libelle: 'Vitrine à glace', type: 'vitrine', prixDefaut: 9_000, nombreDefaut: 1, amortAns: 5 },
   cellule: { libelle: 'Cellule de surgélation', type: 'cellule', prixDefaut: 6_000, nombreDefaut: 1, amortAns: 5 },
   conservateur: { libelle: 'Conservateur', type: 'conservateur', prixDefaut: 1_500, nombreDefaut: 2, amortAns: 5 },
+  granite: { libelle: 'Machine à granité', type: 'autre', prixDefaut: 2_500, nombreDefaut: 1, amortAns: 5 },
+  batonnets: { libelle: 'Machine ou moules à bâtonnets', type: 'autre', prixDefaut: 3_000, nombreDefaut: 1, amortAns: 5 },
+  nappages: { libelle: 'Bar à nappages et toppings', prixDefaut: 1_200, nombreDefaut: 1, amortAns: 5 },
+  mixeur: { libelle: 'Mixeur à milk-shakes', prixDefaut: 800, nombreDefaut: 1, amortAns: 3 },
+  gaufrier: { libelle: 'Gaufrier et crêpière', prixDefaut: 1_200, nombreDefaut: 1, amortAns: 5 },
   mobilier: { libelle: 'Mobilier, comptoir et petit matériel', prixDefaut: 4_000, nombreDefaut: 1, amortAns: 5 },
   vehicule: { libelle: 'Triporteur ou véhicule équipé', type: 'vehicule', prixDefaut: 9_500, nombreDefaut: 1, amortAns: 5 },
 };
 
-export const ORDRE_MATERIEL: CleMateriel[] = ['machine-italienne', 'pasteurisateur', 'turbine', 'vitrine', 'cellule', 'conservateur', 'mobilier', 'vehicule'];
+export const ORDRE_MATERIEL: CleMateriel[] = ['machine-italienne', 'pasteurisateur', 'turbine', 'vitrine', 'cellule', 'conservateur', 'granite', 'batonnets', 'nappages', 'mixeur', 'gaufrier', 'mobilier', 'vehicule'];
 
-const PAR_FABRICATION: Record<Fabrication, CleMateriel[]> = {
-  italienne: ['machine-italienne', 'conservateur', 'mobilier'],
-  bac: ['pasteurisateur', 'turbine', 'vitrine', 'cellule', 'conservateur', 'mobilier'],
-  'les-deux': ['machine-italienne', 'pasteurisateur', 'turbine', 'vitrine', 'cellule', 'conservateur', 'mobilier'],
-  achetee: ['vitrine', 'conservateur', 'mobilier'],
+const PAR_PRODUIT: Record<Produit, CleMateriel[]> = {
+  italienne: ['machine-italienne'],
+  bac: ['pasteurisateur', 'turbine', 'vitrine', 'cellule', 'conservateur'],
+  achetee: ['vitrine', 'conservateur'],
+  granites: ['granite'],
+  sundaes: ['nappages'],
+  milkshakes: ['mixeur'],
+  desserts: ['cellule', 'conservateur'],
+  batonnets: ['batonnets', 'conservateur'],
+  gaufres: ['gaufrier'],
 };
 
 /** Machines de production : celles qui passent en occasion dans le cas « un peu des deux ». */
-const PRODUCTION: CleMateriel[] = ['machine-italienne', 'pasteurisateur', 'turbine'];
+const PRODUCTION: CleMateriel[] = ['machine-italienne', 'pasteurisateur', 'turbine', 'granite', 'batonnets'];
 
-/** Matériel proposé (coché d'office) pour une activité. */
-export function materielPropose(fabrication: Fabrication, ambulant: boolean): LigneMateriel[] {
-  const cles = [...PAR_FABRICATION[fabrication], ...(ambulant ? (['vehicule'] as const) : [])];
+/** Matériel proposé (coché d'office) pour les produits choisis, sans doublon, plus le mobilier. */
+export function materielPropose(produits: Produit[], ambulant: boolean): LigneMateriel[] {
+  const voulues = new Set<CleMateriel>([...produits.flatMap((p) => PAR_PRODUIT[p] ?? []), 'mobilier', ...(ambulant ? (['vehicule'] as const) : [])]);
+  const cles = ORDRE_MATERIEL.filter((c) => voulues.has(c));
   return cles.map((cle) => ({ cle, nombre: MATERIELS[cle].nombreDefaut, etat: 'neuf', prixUnitaire: MATERIELS[cle].prixDefaut, sav: true }));
 }
 
 export const totalMateriel = (l: LigneMateriel[]) => l.reduce((s, x) => s + x.nombre * x.prixUnitaire, 0);
 
 /** Diagnostic gratuit : le matériel proposé, ajusté au budget total, à l'état et au SAV déclarés. */
-export function materielDepuisBudget(fabrication: Fabrication, ambulant: boolean, budget: number, etat: 'neuf' | 'occasion' | 'mixte', sav: boolean): LigneMateriel[] {
-  const l = materielPropose(fabrication, ambulant);
+export function materielDepuisBudget(produits: Produit[], ambulant: boolean, budget: number, etat: 'neuf' | 'occasion' | 'mixte', sav: boolean): LigneMateriel[] {
+  const l = materielPropose(produits, ambulant);
   const k = budget / Math.max(1, totalMateriel(l));
   return l.map((x) => ({
     ...x,

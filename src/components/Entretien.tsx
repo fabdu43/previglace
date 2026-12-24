@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import type { Alerte, Projet, ResultatPrevisionnel } from '@/engine';
+import { MOIS_LONGS, type Alerte, type Projet, type ResultatPrevisionnel } from '@/engine';
 import {
   avancement, BLOCS, libelleValeur, lireReponses, modifieHorsEntretien, prochaineQuestion, questionsActives,
   repondre, revenirA, valeurParDefaut, type Question,
@@ -101,7 +101,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
 }
 
 function CarteQuestion({ q, actuelle, defaut, valider }: { q: Question; actuelle: unknown; defaut: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
-  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' ? String(actuelle ?? defaut ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
+  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' || q.type === 'mois' ? String(actuelle ?? defaut ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
   const [coches, setCoches] = useState<string[]>(() => (q.type === 'multi' && Array.isArray(actuelle) ? (actuelle as string[]) : []));
   const [libre, setLibre] = useState('');
   const [attente, setAttente] = useState(false);
@@ -129,6 +129,14 @@ function CarteQuestion({ q, actuelle, defaut, valider }: { q: Question; actuelle
     <div className="card grid" style={{ gap: 12 }}>
       <div className="msg coach"><b>{q.texte}</b>{q.aide && <span className="small" style={{ display: 'block', marginTop: 6 }}>💡 {q.aide}</span>}</div>
 
+      {q.type === 'mois' && (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); valider(q, Number(saisie)); }}>
+          <select className="liste" aria-label={q.texte} value={saisie} onChange={(e) => setSaisie(e.target.value)}>
+            {MOIS_LONGS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          </select>
+          <button type="submit" className="btn">Valider</button>
+        </form>
+      )}
       {q.type === 'materiel' && <EditeurMateriel initial={defaut as LigneMateriel[]} valider={(l) => valider(q, l)} />}
       {q.type === 'choix' && (
         <div className="row">{q.options.map((o) => <button key={o.v} type="button" className={`btn ${actuelle === o.v ? '' : 'sec'}`} onClick={() => valider(q, o.v)}>{o.l}</button>)}</div>

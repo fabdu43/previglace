@@ -6,8 +6,8 @@
  * ⚠️ Les valeurs de référence proposées (« si tu ne sais pas ») sont des repères provisoires,
  * à remplacer par les références métier de PréviGlace.
  */
-import type { Projet } from '@/engine';
-import { FABRICATIONS, libelleMateriel, materielDepuisBudget, normaliserMateriel, type LigneMateriel } from './materiel';
+import { MOIS_LONGS, type Projet } from '@/engine';
+import { PRODUITS, libelleMateriel, materielDepuisBudget, normaliserMateriel, type LigneMateriel } from './materiel';
 import { projetDepuisReponses, REPONSES_PAR_DEFAUT, type Reponses } from './diagnostic';
 
 export type Bloc = 'toi' | 'concept' | 'marche' | 'activite' | 'investissement' | 'charges' | 'financement' | 'statut';
@@ -67,7 +67,8 @@ export type Question =
   | (Base & { type: 'choix'; options: Option[] })
   | (Base & { type: 'multi'; options: Option[] })
   | (Base & { type: 'oui-non' })
-  | (Base & { type: 'materiel' });
+  | (Base & { type: 'materiel' })
+  | (Base & { type: 'mois' });
 
 const a = (r: ReponsesEntretien, m: string) => r.modes.includes(m);
 
@@ -95,9 +96,8 @@ export const QUESTIONS: Question[] = [
     { v: 'bord-de-mer', l: 'Bord de mer, zone touristique' }, { v: 'centre-ville', l: 'Centre-ville' },
     { v: 'montagne', l: 'Montagne' }, { v: 'campagne', l: 'Campagne, petite ville' },
   ], aide: 'La zone règle la saisonnalité : en bord de mer, juillet et août font l’essentiel de l’année.' },
-  { id: 'ouverture', bloc: 'marche', type: 'choix', texte: 'Tu ouvres quand ?', options: [
-    { v: 'annee', l: 'Toute l’année' }, { v: 'mars-octobre', l: 'De mars à octobre' }, { v: 'avril-septembre', l: 'D’avril à septembre' },
-  ] },
+  { id: 'moisOuverture', bloc: 'marche', type: 'mois', texte: 'Tu ouvres à partir de quel mois ?', aide: 'Ouvert toute l’année : choisis janvier ici, puis décembre pour la fermeture.' },
+  { id: 'moisFermeture', bloc: 'marche', type: 'mois', texte: 'Et ton dernier mois d’ouverture ?' },
   { id: 'concurrence', bloc: 'marche', type: 'texte', facultatif: true, texte: 'Quels glaciers sont déjà autour de toi, et qu’est-ce qui te rendra différent ?', aide: 'Le banquier pose toujours la question. Ce texte part dans « Le marché et la concurrence ».' },
 
   // 4. Activité
@@ -107,8 +107,8 @@ export const QUESTIONS: Question[] = [
   { id: 'sortiesAmbulantParMoisEte', bloc: 'activite', type: 'nombre', unite: 'sorties par mois', min: 1, max: 31, si: (r) => a(r, 'ambulant'), texte: 'En plein été, combien de sorties en ambulant par mois ?' },
 
   // 5. Investissements
-  { id: 'fabrication', bloc: 'investissement', type: 'choix', texte: 'Qu’est-ce que tu vas fabriquer ?', options: FABRICATIONS,
-    aide: 'C’est ton activité qui décide du matériel : je te propose ensuite ce qui va avec.' },
+  { id: 'produits', bloc: 'investissement', type: 'multi', texte: 'Qu’est-ce que tu veux vendre ? Coche tout ce qui est prévu.', options: PRODUITS,
+    aide: 'Ce sont tes produits qui décident du matériel : je te propose ensuite ce qui va avec.' },
   { id: 'materiel', bloc: 'investissement', type: 'materiel', texte: 'Voici le matériel qui va avec ton activité. Décoche ce que tu n’as pas, ajoute le reste, et pour chaque matériel indique combien, neuf ou d’occasion, le prix et si tu sais qui le répare.',
     aide: 'Méfie-toi d’un prix très bas : une machine d’occasion sans révision ni SAV peut coûter cher dès le premier été. Une panne un samedi d’août, c’est une journée de chiffre perdue.' },
   { id: 'travaux', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Combien de travaux et d’agencement (local, comptoir, électricité, enseigne) ?', aide: 'Mets 0 si tu n’as pas de local à aménager.' },
@@ -129,11 +129,18 @@ export const QUESTIONS: Question[] = [
   ], aide: 'Je ne donne pas de conseil juridique : fais valider ton choix par un expert-comptable.' },
 ];
 
-const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'ouverture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'fabrication', 'travaux', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
+const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'moisOuverture', 'moisFermeture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'produits', 'travaux', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
 export { DEJA_PAR_DIAGNOSTIC };
 
 export function lireReponses(projet: Projet): ReponsesEntretien {
-  const r = { ...ENTRETIEN_PAR_DEFAUT, ...((projet.entretien?.reponses ?? {}) as Partial<ReponsesEntretien>) };
+  const brut = (projet.entretien?.reponses ?? {}) as Partial<ReponsesEntretien> & { ouverture?: string };
+  const r = { ...ENTRETIEN_PAR_DEFAUT, ...brut };
+  // Anciennes réponses (« toute l'année », « avril à septembre »…) : converties en mois.
+  const ancienne = (brut as { fabrication?: string }).fabrication;
+  if (!brut.produits && ancienne) r.produits = ancienne === 'les-deux' ? ['italienne', 'bac'] : ancienne === 'italienne' || ancienne === 'bac' || ancienne === 'achetee' ? [ancienne] : r.produits;
+  if (brut.moisOuverture === undefined && brut.ouverture) {
+    [r.moisOuverture, r.moisFermeture] = brut.ouverture === 'annee' ? [1, 12] : brut.ouverture === 'avril-septembre' ? [4, 9] : [3, 10];
+  }
   // Les cases du diagnostic gratuit et les modes de vente doivent rester d'accord.
   if (!projet.entretien?.reponses?.modes) r.modes = (['boutique', 'marches', 'stands', 'ambulant'] as const).filter((m) => r[m]);
   return r;
@@ -168,7 +175,7 @@ export function valeurParDefaut(q: Question, r: ReponsesEntretien = ENTRETIEN_PA
 
 /** Le matériel détaillé s'il existe, sinon celui déduit du budget du diagnostic. */
 export function materielActuel(r: ReponsesEntretien): LigneMateriel[] {
-  return r.materiel ?? materielDepuisBudget(r.fabrication, r.modes.includes('ambulant'), r.materielBudget, r.materielEtat, r.materielSavConnu);
+  return r.materiel ?? materielDepuisBudget(r.produits, r.modes.includes('ambulant'), r.materielBudget, r.materielEtat, r.materielSavConnu);
 }
 
 /** Vérifie et normalise une valeur pour une question. Retourne undefined si elle n'est pas acceptable. */
@@ -195,6 +202,10 @@ export function normaliser(q: Question, v: unknown): unknown {
       return typeof v === 'boolean' ? v : undefined;
     case 'materiel':
       return normaliserMateriel(v);
+    case 'mois': {
+      const n = typeof v === 'string' ? Number(v) : v;
+      return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 12 ? n : undefined;
+    }
   }
 }
 
@@ -203,6 +214,7 @@ export function libelleValeur(q: Question, v: unknown): string {
   if (q.type === 'multi') return (v as string[]).map((x) => q.options.find((o) => o.v === x)?.l ?? x).join(', ');
   if (q.type === 'oui-non') return v ? 'Oui' : 'Non';
   if (q.type === 'materiel') return libelleMateriel(v as LigneMateriel[]);
+  if (q.type === 'mois') return MOIS_LONGS[Number(v) - 1] ?? String(v);
   if (q.type === 'nombre') return `${Number(v).toLocaleString('fr-FR')} ${q.unite}`;
   return String(v) || '(rien pour l’instant)';
 }
@@ -232,7 +244,7 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
   if (q.id === 'modes') for (const m of ['boutique', 'marches', 'stands', 'ambulant'] as const) r[m] = r.modes.includes(m);
   if (!r.modes.length) r.boutique = true;
   // Nouvelle activité : le matériel détaillé ne correspond plus, on le repropose.
-  const fabricationChangee = q.id === 'fabrication' && v !== lireReponses(projet).fabrication;
+  const fabricationChangee = q.id === 'produits' && JSON.stringify(v) !== JSON.stringify(lireReponses(projet).produits);
   if (fabricationChangee) r.materiel = undefined;
 
   const base = projetDepuisReponses(r);

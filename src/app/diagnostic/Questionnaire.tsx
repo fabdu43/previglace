@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Graphique } from '@/components/Previsionnel';
 import { calculer, MOIS_LONGS } from '@/engine';
-import { lancerDiagnostic, REPONSES_PAR_DEFAUT, type Ouverture, type Reponses, type Zone } from '@/lib/diagnostic';
+import { lancerDiagnostic, REPONSES_PAR_DEFAUT, type Reponses, type Zone } from '@/lib/diagnostic';
 import { keur } from '@/lib/format';
 import { LISTES } from '@/lib/listes';
-import { FABRICATIONS, materielPropose, MATERIELS, type Fabrication } from '@/lib/materiel';
+import { materielPropose, MATERIELS, PRODUITS } from '@/lib/materiel';
 import { ListeNombre } from '@/components/ListeNombre';
 
 export const CLE_DIAGNOSTIC = 'previglace:diagnostic:v1';
@@ -45,6 +45,7 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
   const res = useMemo(() => (vu ? lancerDiagnostic(r) : null), [vu, r]);
   const calc = useMemo(() => (res ? calculer(res.projet) : null), [res]);
   const aucunMode = !r.boutique && !r.marches && !r.stands && !r.ambulant;
+  const aucunProduit = r.produits.length === 0;
 
   function voir() {
     setVu(true);
@@ -80,7 +81,22 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
             </div>
           </fieldset>
           <Choix<Zone> titre="Ton emplacement" valeur={r.zone} onChange={maj('zone')} options={[['bord-de-mer', 'Bord de mer'], ['centre-ville', 'Centre-ville'], ['montagne', 'Montagne'], ['campagne', 'Village / périurbain']]} />
-          <Choix<Ouverture> titre="Quand es-tu ouvert ?" valeur={r.ouverture} onChange={maj('ouverture')} options={[['annee', 'Toute l’année'], ['mars-octobre', 'De mars à octobre'], ['avril-septembre', 'D’avril à septembre']]} />
+          <div>
+            <span style={{ fontWeight: 600, display: 'block', marginBottom: 6 }}>Quand es-tu ouvert ?</span>
+            <div className="row" style={{ gap: 8 }}>
+              <label className="row" style={{ gap: 6 }}>D’ouverture en
+                <select className="liste" aria-label="Mois d’ouverture" value={r.moisOuverture} onChange={(e) => maj('moisOuverture')(Number(e.target.value))}>
+                  {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                </select>
+              </label>
+              <label className="row" style={{ gap: 6 }}>jusqu’à fin
+                <select className="liste" aria-label="Dernier mois d’ouverture" value={r.moisFermeture} onChange={(e) => maj('moisFermeture')(Number(e.target.value))}>
+                  {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="small mut" style={{ margin: '4px 0 0' }}>Ouvert toute l’année : de janvier jusqu’à fin décembre.</p>
+          </div>
           {r.boutique && (
             <>
               <Nombre titre="Clients par jour en juillet, en boutique" cle="clientsJourEte" valeur={r.clientsJourEte} onChange={maj('clientsJourEte')} format={(v) => `${v.toLocaleString('fr-FR')} clients`} />
@@ -92,17 +108,29 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           {r.marches && <Nombre titre="Marchés par semaine, en saison" cle="marchesParSemaine" valeur={r.marchesParSemaine} onChange={maj('marchesParSemaine')} format={(v) => `${v} par semaine`} />}
           {r.stands && <Nombre titre="Jours de stand par an" cle="joursStandsParAn" valeur={r.joursStandsParAn} onChange={maj('joursStandsParAn')} format={(v) => `${v} jour${v > 1 ? 's' : ''}`} />}
           {r.ambulant && <Nombre titre="Sorties par mois en été (vente ambulante)" cle="sortiesAmbulantParMoisEte" valeur={r.sortiesAmbulantParMoisEte} onChange={maj('sortiesAmbulantParMoisEte')} format={(v) => `${v} sorties`} />}
-          <Choix<Fabrication> titre="Qu’est-ce que tu vas fabriquer ?" valeur={r.fabrication} onChange={maj('fabrication')} options={FABRICATIONS.map((f) => [f.v, f.l])} />
+          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend style={{ fontWeight: 600, marginBottom: 6 }}>Qu’est-ce que tu veux vendre ? (plusieurs choix possibles)</legend>
+            <div className="row" style={{ gap: 6 }}>
+              {PRODUITS.map(({ v, l }) => {
+                const on = r.produits.includes(v);
+                return (
+                  <button key={v} type="button" className="btn sec sm" aria-pressed={on}
+                    onClick={() => maj('produits')(on ? r.produits.filter((x) => x !== v) : [...r.produits, v])}
+                    style={on ? { background: 'var(--cocoa)', color: '#fff', borderColor: 'var(--cocoa)' } : undefined}>{on ? '✓ ' : ''}{l}</button>
+                );
+              })}
+            </div>
+          </fieldset>
           <Nombre titre="Budget total de ton matériel" cle="materielBudget" valeur={r.materielBudget} onChange={maj('materielBudget')}
-            aide={`Matériel pris en compte : ${materielPropose(r.fabrication, r.ambulant).map((x) => MATERIELS[x.cle].libelle.toLowerCase()).join(', ')}. Tu le détailleras machine par machine dans ton espace.`} />
+            aide={`Matériel pris en compte : ${materielPropose(r.produits, r.ambulant).map((x) => MATERIELS[x.cle].libelle.toLowerCase()).join(', ')}. Tu le détailleras machine par machine dans ton espace.`} />
           <Choix titre="Ton matériel sera plutôt…" valeur={r.materielEtat} onChange={maj('materielEtat')} options={[['neuf', 'Neuf'], ['occasion', 'D’occasion'], ['mixte', 'Un peu des deux']]} />
           <Choix titre="Sais-tu qui le répare en cas de panne en plein été ?" valeur={r.materielSavConnu} onChange={maj('materielSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore']]} />
           <Nombre titre="Ton apport personnel" cle="apport" valeur={r.apport} onChange={maj('apport')} zero="Aucun apport" />
           <Nombre titre="Prêt d’honneur obtenu ou demandé" cle="pretHonneur" valeur={r.pretHonneur} onChange={maj('pretHonneur')} zero="Pas de prêt d’honneur" />
           <Nombre titre="Ta rémunération mensuelle, charges comprises" cle="remuneration" valeur={r.remuneration} onChange={maj('remuneration')} zero="Rien au début" />
           <Nombre titre="Saisonniers en plein été" cle="saisonniersEte" valeur={r.saisonniersEte} onChange={maj('saisonniersEte')} format={(v) => `${v} saisonnier${v > 1 ? 's' : ''}`} zero="Aucun" />
-          <button className="btn" type="button" onClick={voir} disabled={aucunMode} style={{ justifySelf: 'start' }}>
-            {aucunMode ? 'Choisis au moins un lieu de vente' : vu ? 'Mettre à jour mon diagnostic' : 'Voir mon diagnostic'}
+          <button className="btn" type="button" onClick={voir} disabled={aucunMode || aucunProduit} style={{ justifySelf: 'start' }}>
+            {aucunMode ? 'Choisis au moins un lieu de vente' : aucunProduit ? 'Choisis au moins un produit à vendre' : vu ? 'Mettre à jour mon diagnostic' : 'Voir mon diagnostic'}
           </button>
         </div>
 

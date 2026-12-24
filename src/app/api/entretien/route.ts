@@ -28,6 +28,7 @@ function schemaValeur(q: Question): Record<string, unknown> {
     case 'multi': return { type: 'array', items: { type: 'string', enum: q.options.map((o) => o.v) } };
     case 'oui-non': return { type: 'boolean' };
     case 'materiel': return { type: 'null' };
+    case 'mois': return { type: 'integer', enum: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] };
   }
 }
 
@@ -38,6 +39,7 @@ function descriptionQuestion(q: Question): string {
   if (q.type === 'choix') l.push(`Format attendu : une seule de ces valeurs : ${q.options.map((o) => `"${o.v}" (${o.l})`).join(', ')}.`);
   if (q.type === 'multi') l.push(`Format attendu : une liste parmi : ${q.options.map((o) => `"${o.v}" (${o.l})`).join(', ')}.`);
   if (q.type === 'oui-non') l.push('Format attendu : vrai ou faux.');
+  if (q.type === 'mois') l.push('Format attendu : le numéro du mois, de 1 (janvier) à 12 (décembre).');
   if (q.type === 'texte') l.push(q.court ? 'Format attendu : un texte court (un nom, une ville).' : 'Format attendu : un paragraphe pour le business plan.');
   return l.join('\n');
 }

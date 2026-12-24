@@ -27,7 +27,7 @@ describe('entretien guidé', () => {
 
   it('matériel : proposé selon l’activité, détaillé machine par machine, reproposé si l’activité change', () => {
     let p = projetExemple();
-    p = repondre(p, q('fabrication'), 'bac');
+    p = repondre(p, q('produits'), ['bac']);
     const propose = valeurParDefaut(q('materiel'), lireReponses(p)) as { cle: string }[];
     expect(propose.map((x) => x.cle)).toContain('turbine');
     p = repondre(p, q('materiel'), [
@@ -38,7 +38,7 @@ describe('entretien guidé', () => {
     expect(machines).toHaveLength(3);
     expect(machines.every((m) => m.equipement?.sav === 'inconnu' && m.montant === 2_000)).toBe(true);
     expect(normaliser(q('materiel'), [{ cle: 'fusee', nombre: 1, etat: 'neuf', prixUnitaire: 1, sav: true }])).toBeUndefined();
-    p = repondre(p, q('fabrication'), 'achetee');
+    p = repondre(p, q('produits'), ['achetee']);
     expect(lireReponses(p).materiel).toBeUndefined();
     expect(p.entretien?.faites).not.toContain('materiel');
   });

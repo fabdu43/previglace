@@ -8,7 +8,7 @@ export const PRIX_MATERIEL = [0, 200, 300, 500, 800, 1_000, 1_500, 2_000, 2_500,
  */
 import type { Reponses } from './diagnostic';
 
-type CleNombre = { [K in keyof Reponses]-?: Reponses[K] extends number ? K : never }[keyof Reponses];
+type CleNombre = Exclude<{ [K in keyof Reponses]-?: Reponses[K] extends number ? K : never }[keyof Reponses], 'moisOuverture' | 'moisFermeture'>;
 
 const serie = (de: number, a: number) => Array.from({ length: a - de + 1 }, (_, i) => de + i);
 

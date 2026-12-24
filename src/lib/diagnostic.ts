@@ -2,11 +2,10 @@
  * Diagnostic gratuit : un questionnaire à cases transformé en projet complet,
  * calculé par le moteur, sans aucun appel à l'IA (coût nul, tourne dans le navigateur).
  */
-import { investissementsMateriel, materielDepuisBudget, type Fabrication, type LigneMateriel } from './materiel';
+import { investissementsMateriel, materielDepuisBudget, type LigneMateriel, type Produit } from './materiel';
 import { calculer, controlesBanquier, diagnostic as diagCoach, projetExemple, versExercice, type Alerte, type Investissement, type PointDeVente, type Projet } from '@/engine';
 
 export type Zone = 'bord-de-mer' | 'centre-ville' | 'montagne' | 'campagne';
-export type Ouverture = 'annee' | 'mars-octobre' | 'avril-septembre';
 
 export interface Reponses {
   boutique: boolean;
@@ -14,15 +13,17 @@ export interface Reponses {
   stands: boolean;
   ambulant: boolean;
   zone: Zone;
-  ouverture: Ouverture;
+  /** Mois d'ouverture et de fermeture (1 = janvier … 12 = décembre), fermeture comprise. Janvier → décembre = toute l'année. */
+  moisOuverture: number;
+  moisFermeture: number;
   clientsJourEte: number; // boutique, un jour moyen de juillet
   panierTTC: number;
   loyer: number; // HT par mois
   marchesParSemaine: number; // en saison
   joursStandsParAn: number;
   sortiesAmbulantParMoisEte: number;
-  /** Ce que le glacier va fabriquer : décide du matériel proposé. */
-  fabrication: Fabrication;
+  /** Ce que le glacier veut vendre (plusieurs choix) : décide du matériel proposé. */
+  produits: Produit[];
   /** Diagnostic gratuit : budget total du matériel, état et SAV, sans détail machine par machine. */
   materielBudget: number;
   materielEtat: 'neuf' | 'occasion' | 'mixte';
@@ -42,14 +43,15 @@ export const REPONSES_PAR_DEFAUT: Reponses = {
   stands: false,
   ambulant: false,
   zone: 'bord-de-mer',
-  ouverture: 'mars-octobre',
+  moisOuverture: 3,
+  moisFermeture: 10,
   clientsJourEte: 250,
   panierTTC: 6,
   loyer: 1_500,
   marchesParSemaine: 2,
   joursStandsParAn: 10,
   sortiesAmbulantParMoisEte: 12,
-  fabrication: 'les-deux',
+  produits: ['italienne', 'bac'],
   materielBudget: 50_000,
   materielEtat: 'neuf',
   materielSavConnu: true,
@@ -71,11 +73,12 @@ const SAISON: Record<Zone, number[]> = {
   campagne: [0.1, 0.15, 0.3, 0.45, 0.6, 0.8, 1, 0.95, 0.5, 0.3, 0.15, 0.2],
 };
 
-const MOIS_OUVERTS: Record<Ouverture, number[]> = {
-  annee: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-  'mars-octobre': [2, 3, 4, 5, 6, 7, 8, 9],
-  'avril-septembre': [3, 4, 5, 6, 7, 8],
-};
+/** Mois calendaires ouverts (janvier = 0), de l'ouverture à la fermeture comprise, même à cheval sur l'année (novembre → février). */
+export function moisOuverts(ouverture: number, fermeture: number): number[] {
+  const o = ouverture - 1;
+  const n = ((fermeture - 1 - o + 12) % 12) + 1;
+  return Array.from({ length: n }, (_, i) => (o + i) % 12);
+}
 
 const JOURS_MOIS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const ETE = [5, 6, 7]; // juin, juillet, août
@@ -86,8 +89,9 @@ const cal = (f: (m: number) => number) => Array.from({ length: 12 }, (_, m) => f
 
 export function projetDepuisReponses(r: Reponses): Projet {
   const base = projetExemple();
-  const ouverts = MOIS_OUVERTS[r.ouverture];
-  const moisDebut = r.ouverture === 'annee' ? 1 : ouverts[0] + 1;
+  const ouverts = moisOuverts(r.moisOuverture, r.moisFermeture);
+  // L'exercice démarre au mois d'ouverture (janvier si ouvert toute l'année).
+  const moisDebut = ouverts.length === 12 ? 1 : r.moisOuverture;
   const ex = (c: number[]) => versExercice(c, moisDebut);
   const joursBoutique = cal((m) => (ouverts.includes(m) ? Math.round((JOURS_MOIS[m] * 6) / 7) : 0));
 
@@ -129,7 +133,7 @@ export function projetDepuisReponses(r: Reponses): Projet {
 
   const inv: Investissement[] = [];
   if (r.travaux > 0) inv.push({ id: 'travaux', libelle: 'Travaux et agencement', montant: r.travaux, dureeAmortAns: 10 });
-  inv.push(...investissementsMateriel(r.materiel ?? materielDepuisBudget(r.fabrication, r.ambulant, r.materielBudget, r.materielEtat, r.materielSavConnu)));
+  inv.push(...investissementsMateriel(r.materiel ?? materielDepuisBudget(r.produits, r.ambulant, r.materielBudget, r.materielEtat, r.materielSavConnu)));
 
   const etp = cal((m) => (ETE.includes(m) ? r.saisonniersEte : ouverts.includes(m) && r.saisonniersEte > 0 ? 0.5 : 0));
 

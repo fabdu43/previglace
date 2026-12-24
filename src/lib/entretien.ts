@@ -7,6 +7,7 @@
  * à remplacer par les références métier de PréviGlace.
  */
 import type { Projet } from '@/engine';
+import { FABRICATIONS, libelleMateriel, materielDepuisBudget, normaliserMateriel, type LigneMateriel } from './materiel';
 import { projetDepuisReponses, REPONSES_PAR_DEFAUT, type Reponses } from './diagnostic';
 
 export type Bloc = 'toi' | 'concept' | 'marche' | 'activite' | 'investissement' | 'charges' | 'financement' | 'statut';
@@ -65,10 +66,10 @@ export type Question =
   | (Base & { type: 'nombre'; unite: string; min: number; max: number; pas?: number })
   | (Base & { type: 'choix'; options: Option[] })
   | (Base & { type: 'multi'; options: Option[] })
-  | (Base & { type: 'oui-non' });
+  | (Base & { type: 'oui-non' })
+  | (Base & { type: 'materiel' });
 
 const a = (r: ReponsesEntretien, m: string) => r.modes.includes(m);
-const machine = (r: ReponsesEntretien) => r.machineEtat !== 'aucune';
 
 export const QUESTIONS: Question[] = [
   // 1. Toi
@@ -106,13 +107,11 @@ export const QUESTIONS: Question[] = [
   { id: 'sortiesAmbulantParMoisEte', bloc: 'activite', type: 'nombre', unite: 'sorties par mois', min: 1, max: 31, si: (r) => a(r, 'ambulant'), texte: 'En plein été, combien de sorties en ambulant par mois ?' },
 
   // 5. Investissements
-  { id: 'machineEtat', bloc: 'investissement', type: 'choix', texte: 'Pour la machine à glace italienne : neuve, d’occasion, ou pas de machine ?', options: [
-    { v: 'neuve', l: 'Neuve' }, { v: 'occasion', l: 'D’occasion' }, { v: 'aucune', l: 'Pas de machine italienne' },
-  ] },
-  { id: 'machinePrix', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 60000, pas: 100, si: machine, texte: 'Quel prix pour cette machine ?', aide: 'Méfie-toi d’un prix très bas : une machine d’occasion sans révision ni SAV peut coûter cher dès le premier été.' },
-  { id: 'machineSavConnu', bloc: 'investissement', type: 'oui-non', si: machine, texte: 'Tu sais qui la répare en cas de panne (SAV ou frigoriste proche) ?', aide: 'Une panne un samedi d’août, c’est une journée de chiffre perdue.' },
+  { id: 'fabrication', bloc: 'investissement', type: 'choix', texte: 'Qu’est-ce que tu vas fabriquer ?', options: FABRICATIONS,
+    aide: 'C’est ton activité qui décide du matériel : je te propose ensuite ce qui va avec.' },
+  { id: 'materiel', bloc: 'investissement', type: 'materiel', texte: 'Voici le matériel qui va avec ton activité. Décoche ce que tu n’as pas, ajoute le reste, et pour chaque matériel indique combien, neuf ou d’occasion, le prix et si tu sais qui le répare.',
+    aide: 'Méfie-toi d’un prix très bas : une machine d’occasion sans révision ni SAV peut coûter cher dès le premier été. Une panne un samedi d’août, c’est une journée de chiffre perdue.' },
   { id: 'travaux', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Combien de travaux et d’agencement (local, comptoir, électricité, enseigne) ?', aide: 'Mets 0 si tu n’as pas de local à aménager.' },
-  { id: 'autresEquipements', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Et le reste du matériel : vitrine, pasteurisateur, turbine, congélateurs, mobilier ?', aide: 'Repère : 25 000 à 45 000 € pour équiper une boutique de glace artisanale.' },
 
   // 6. Charges
   { id: 'loyer', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 20000, pas: 50, si: (r) => a(r, 'boutique'), texte: 'Quel loyer mensuel pour la boutique, charges comprises ?' },
@@ -130,7 +129,7 @@ export const QUESTIONS: Question[] = [
   ], aide: 'Je ne donne pas de conseil juridique : fais valider ton choix par un expert-comptable.' },
 ];
 
-const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'ouverture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'machineEtat', 'machinePrix', 'machineSavConnu', 'travaux', 'autresEquipements', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
+const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'ouverture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'fabrication', 'travaux', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
 export { DEJA_PAR_DIAGNOSTIC };
 
 export function lireReponses(projet: Projet): ReponsesEntretien {
@@ -162,8 +161,14 @@ export function avancement(projet: Projet): { faites: number; total: number } {
 }
 
 /** Repère proposé quand le client ne sait pas : la valeur par défaut de l'entretien. */
-export function valeurParDefaut(q: Question): unknown {
+export function valeurParDefaut(q: Question, r: ReponsesEntretien = ENTRETIEN_PAR_DEFAUT): unknown {
+  if (q.type === 'materiel') return materielActuel(r);
   return ENTRETIEN_PAR_DEFAUT[q.id];
+}
+
+/** Le matériel détaillé s'il existe, sinon celui déduit du budget du diagnostic. */
+export function materielActuel(r: ReponsesEntretien): LigneMateriel[] {
+  return r.materiel ?? materielDepuisBudget(r.fabrication, r.modes.includes('ambulant'), r.materielBudget, r.materielEtat, r.materielSavConnu);
 }
 
 /** Vérifie et normalise une valeur pour une question. Retourne undefined si elle n'est pas acceptable. */
@@ -188,6 +193,8 @@ export function normaliser(q: Question, v: unknown): unknown {
     }
     case 'oui-non':
       return typeof v === 'boolean' ? v : undefined;
+    case 'materiel':
+      return normaliserMateriel(v);
   }
 }
 
@@ -195,6 +202,7 @@ export function libelleValeur(q: Question, v: unknown): string {
   if (q.type === 'choix') return q.options.find((o) => o.v === v)?.l ?? String(v);
   if (q.type === 'multi') return (v as string[]).map((x) => q.options.find((o) => o.v === x)?.l ?? x).join(', ');
   if (q.type === 'oui-non') return v ? 'Oui' : 'Non';
+  if (q.type === 'materiel') return libelleMateriel(v as LigneMateriel[]);
   if (q.type === 'nombre') return `${Number(v).toLocaleString('fr-FR')} ${q.unite}`;
   return String(v) || '(rien pour l’instant)';
 }
@@ -223,6 +231,9 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
   const r: ReponsesEntretien = { ...lireReponses(projet), [q.id]: v };
   if (q.id === 'modes') for (const m of ['boutique', 'marches', 'stands', 'ambulant'] as const) r[m] = r.modes.includes(m);
   if (!r.modes.length) r.boutique = true;
+  // Nouvelle activité : le matériel détaillé ne correspond plus, on le repropose.
+  const fabricationChangee = q.id === 'fabrication' && v !== lireReponses(projet).fabrication;
+  if (fabricationChangee) r.materiel = undefined;
 
   const base = projetDepuisReponses(r);
   const textes = { ...(projet.textes ?? {}) };
@@ -231,7 +242,7 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
   if (q.id === 'concurrence') textes.marche = r.concurrence;
   if (q.id === 'statut') textes.juridique = STATUT[r.statut];
 
-  const faites = Array.from(new Set([...(projet.entretien?.faites ?? []), q.id]));
+  const faites = Array.from(new Set([...(projet.entretien?.faites ?? []), q.id])).filter((x) => !(fabricationChangee && x === 'materiel'));
   const nouveau: Projet = {
     ...base,
     nom: r.nomProjet || 'Mon projet de glacier',

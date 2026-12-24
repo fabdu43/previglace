@@ -17,9 +17,10 @@ export function ListeNombre({ id, valeur, valeurs, onChange, format, zero, min =
   min?: number;
   max?: number;
 }) {
-  const dansListe = valeurs.includes(valeur);
-  const [libre, setLibre] = useState(!dansListe);
-  const [saisie, setSaisie] = useState(dansListe ? '' : String(valeur));
+  // Une valeur hors liste (saisie libre ou calculée) est ajoutée à la liste à sa place.
+  const options = valeurs.includes(valeur) ? valeurs : [...valeurs, valeur].sort((a, b) => a - b);
+  const [libre, setLibre] = useState(false);
+  const [saisie, setSaisie] = useState('');
   const aff = (v: number) => (v === 0 && zero ? zero : format(v));
 
   return (
@@ -30,7 +31,7 @@ export function ListeNombre({ id, valeur, valeurs, onChange, format, zero, min =
           setLibre(false);
           onChange(Number(e.target.value));
         }}>
-        {valeurs.map((v) => <option key={v} value={String(v)}>{aff(v)}</option>)}
+        {options.map((v) => <option key={v} value={String(v)}>{aff(v)}</option>)}
         <option value={AUTRE}>Autre montant…</option>
       </select>
       {libre && (

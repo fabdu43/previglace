@@ -37,6 +37,7 @@ export const CATALOGUE: Record<TypeEquipement, { libelle: string; prixNeufMin: n
   pasteurisateur: { libelle: 'Pasteurisateur', prixNeufMin: 8_000, prixNeufMax: 20_000 },
   vitrine: { libelle: 'Vitrine réfrigérée', prixNeufMin: 6_000, prixNeufMax: 18_000 },
   conservateur: { libelle: 'Conservateur', prixNeufMin: 1_200, prixNeufMax: 4_000 },
+  cellule: { libelle: 'Cellule de surgélation', prixNeufMin: 4_000, prixNeufMax: 12_000 },
   vehicule: { libelle: 'Véhicule équipé', prixNeufMin: 8_000, prixNeufMax: 60_000 },
   autre: { libelle: 'Équipement', prixNeufMin: 0, prixNeufMax: 0 },
 };

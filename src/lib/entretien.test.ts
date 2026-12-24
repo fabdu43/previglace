@@ -3,7 +3,7 @@ import { calculer, projetExemple } from '@/engine';
 import { REPONSES_PAR_DEFAUT, lancerDiagnostic } from './diagnostic';
 import {
   avancement, lireReponses, modifieHorsEntretien, normaliser, prochaineQuestion, projetDiagnosticAvecEntretien,
-  questionParId, questionsActives, repondre, revenirA, ENTRETIEN_PAR_DEFAUT, QUESTIONS,
+  questionParId, questionsActives, repondre, revenirA, valeurParDefaut, ENTRETIEN_PAR_DEFAUT, QUESTIONS,
 } from './entretien';
 
 const q = (id: string) => questionParId(id)!;
@@ -18,11 +18,29 @@ describe('entretien guidé', () => {
   });
 
   it('ne pose que les questions utiles aux modes de vente choisis', () => {
-    const ids = (modes: string[], machine = 'neuve') => questionsActives({ ...ENTRETIEN_PAR_DEFAUT, modes, machineEtat: machine as 'neuve' }).map((x) => x.id);
+    const ids = (modes: string[]) => questionsActives({ ...ENTRETIEN_PAR_DEFAUT, modes }).map((x) => x.id);
     expect(ids(['marches'])).not.toContain('loyer');
     expect(ids(['marches'])).toContain('marchesParSemaine');
     expect(ids(['boutique'])).toContain('clientsJourEte');
-    expect(ids(['boutique'], 'aucune')).not.toContain('machinePrix');
+    expect(ids(['boutique'])).toContain('materiel');
+  });
+
+  it('matériel : proposé selon l’activité, détaillé machine par machine, reproposé si l’activité change', () => {
+    let p = projetExemple();
+    p = repondre(p, q('fabrication'), 'bac');
+    const propose = valeurParDefaut(q('materiel'), lireReponses(p)) as { cle: string }[];
+    expect(propose.map((x) => x.cle)).toContain('turbine');
+    p = repondre(p, q('materiel'), [
+      { cle: 'machine-italienne', nombre: 3, etat: 'occasion', prixUnitaire: 2_000, sav: false },
+      { cle: 'vitrine', nombre: 1, etat: 'neuf', prixUnitaire: 9_000, sav: true },
+    ]);
+    const machines = p.investissements.filter((i) => i.equipement?.type === 'machine-italienne');
+    expect(machines).toHaveLength(3);
+    expect(machines.every((m) => m.equipement?.sav === 'inconnu' && m.montant === 2_000)).toBe(true);
+    expect(normaliser(q('materiel'), [{ cle: 'fusee', nombre: 1, etat: 'neuf', prixUnitaire: 1, sav: true }])).toBeUndefined();
+    p = repondre(p, q('fabrication'), 'achetee');
+    expect(lireReponses(p).materiel).toBeUndefined();
+    expect(p.entretien?.faites).not.toContain('materiel');
   });
 
   it('chaque réponse reconstruit le prévisionnel et garde les textes', () => {

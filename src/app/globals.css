@@ -134,3 +134,5 @@ ol.etapes li.fait::before { content: '✓ '; }
 ol.etapes li.encours { background: var(--cocoa); color: #fff; border-color: var(--cocoa); }
 @media (max-width: 600px) { header.top .wrap > span.small { display: none; } }
 select.liste { width: auto; font: 500 15px Inter, sans-serif; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 180px; }
+.materiel { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.materiel.on { background: var(--soft); }

@@ -2,6 +2,7 @@
  * Diagnostic gratuit : un questionnaire à cases transformé en projet complet,
  * calculé par le moteur, sans aucun appel à l'IA (coût nul, tourne dans le navigateur).
  */
+import { investissementsMateriel, materielDepuisBudget, type Fabrication, type LigneMateriel } from './materiel';
 import { calculer, controlesBanquier, diagnostic as diagCoach, projetExemple, versExercice, type Alerte, type Investissement, type PointDeVente, type Projet } from '@/engine';
 
 export type Zone = 'bord-de-mer' | 'centre-ville' | 'montagne' | 'campagne';
@@ -20,11 +21,15 @@ export interface Reponses {
   marchesParSemaine: number; // en saison
   joursStandsParAn: number;
   sortiesAmbulantParMoisEte: number;
-  machineEtat: 'neuve' | 'occasion' | 'aucune';
-  machinePrix: number;
-  machineSavConnu: boolean;
+  /** Ce que le glacier va fabriquer : décide du matériel proposé. */
+  fabrication: Fabrication;
+  /** Diagnostic gratuit : budget total du matériel, état et SAV, sans détail machine par machine. */
+  materielBudget: number;
+  materielEtat: 'neuf' | 'occasion' | 'mixte';
+  materielSavConnu: boolean;
+  /** Entretien : le matériel détaillé, machine par machine (remplace le budget global). */
+  materiel?: LigneMateriel[];
   travaux: number;
-  autresEquipements: number;
   apport: number;
   pretHonneur: number;
   remuneration: number; // par mois, charges comprises
@@ -44,11 +49,11 @@ export const REPONSES_PAR_DEFAUT: Reponses = {
   marchesParSemaine: 2,
   joursStandsParAn: 10,
   sortiesAmbulantParMoisEte: 12,
-  machineEtat: 'neuve',
-  machinePrix: 11_000,
-  machineSavConnu: true,
+  fabrication: 'les-deux',
+  materielBudget: 50_000,
+  materielEtat: 'neuf',
+  materielSavConnu: true,
   travaux: 25_000,
-  autresEquipements: 35_000,
   apport: 25_000,
   pretHonneur: 0,
   remuneration: 1_800,
@@ -124,17 +129,7 @@ export function projetDepuisReponses(r: Reponses): Projet {
 
   const inv: Investissement[] = [];
   if (r.travaux > 0) inv.push({ id: 'travaux', libelle: 'Travaux et agencement', montant: r.travaux, dureeAmortAns: 10 });
-  if (r.autresEquipements > 0) inv.push({ id: 'equipements', libelle: 'Vitrine, pasteurisateur, turbine, froid et mobilier', montant: r.autresEquipements, dureeAmortAns: 5 });
-  if (r.machineEtat !== 'aucune') {
-    inv.push({
-      id: 'italienne', libelle: 'Machine à glace italienne', montant: r.machinePrix, dureeAmortAns: 5,
-      equipement: {
-        type: 'machine-italienne', etat: r.machineEtat === 'neuve' ? 'neuf' : 'occasion', revisionFaite: false,
-        capaciteParHeure: r.machineEtat === 'neuve' ? 240 : 120, sav: r.machineSavConnu ? 'identifie' : 'inconnu',
-      },
-    });
-  }
-  if (r.ambulant) inv.push({ id: 'vehicule', libelle: 'Triporteur ou véhicule équipé', montant: 9_500, dureeAmortAns: 5 });
+  inv.push(...investissementsMateriel(r.materiel ?? materielDepuisBudget(r.fabrication, r.ambulant, r.materielBudget, r.materielEtat, r.materielSavConnu)));
 
   const etp = cal((m) => (ETE.includes(m) ? r.saisonniersEte : ouverts.includes(m) && r.saisonniersEte > 0 ? 0.5 : 0));
 

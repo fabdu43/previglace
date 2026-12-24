@@ -27,6 +27,7 @@ function schemaValeur(q: Question): Record<string, unknown> {
     case 'choix': return { type: 'string', enum: q.options.map((o) => o.v) };
     case 'multi': return { type: 'array', items: { type: 'string', enum: q.options.map((o) => o.v) } };
     case 'oui-non': return { type: 'boolean' };
+    case 'materiel': return { type: 'null' };
   }
 }
 
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
   const q = typeof body.questionId === 'string' ? questionParId(body.questionId) : undefined;
   const texte = typeof body.texte === 'string' ? body.texte.trim().slice(0, 2000) : '';
   if (!q || !texte) return Response.json({ erreur: 'Question ou réponse manquante.' }, { status: 400 });
+  if (q.type === 'materiel') return Response.json({ erreur: 'Pour le matériel, remplis la liste.' }, { status: 400 });
   if (quotaDepasse(cle)) return Response.json({ erreur: 'Tu as beaucoup échangé avec le coach aujourd’hui : réponds avec les boutons, ou reviens demain.' }, { status: 429 });
 
   try {

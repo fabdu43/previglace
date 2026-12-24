@@ -55,6 +55,7 @@ export type TypeEquipement =
   | 'pasteurisateur'
   | 'vitrine'
   | 'conservateur'
+  | 'cellule'
   | 'vehicule'
   | 'autre';
 

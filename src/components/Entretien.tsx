@@ -8,6 +8,8 @@ import {
 import { keur } from '@/lib/format';
 import { estCleListe, LISTES } from '@/lib/listes';
 import { ListeNombre } from '@/components/ListeNombre';
+import { EditeurMateriel } from '@/components/EditeurMateriel';
+import type { LigneMateriel } from '@/lib/materiel';
 
 type Proposition = { valeur: unknown; libelle: string; message: string } | { valeur: null; message: string };
 
@@ -58,7 +60,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
 
         {dernier && <div className="msg coach" role="status">{dernier}</div>}
 
-        {q ? <CarteQuestion key={q.id} q={q} actuelle={reponses[q.id]} valider={valider} /> : (
+        {q ? <CarteQuestion key={q.id} q={q} actuelle={reponses[q.id]} defaut={valeurParDefaut(q, reponses)} valider={valider} /> : (
           <div className="card">
             <h3>Entretien terminé, bravo.</h3>
             <p className="mut">Ton prévisionnel est construit à partir de tes réponses. Regarde maintenant les chiffres et ce que le banquier va relever, puis relis ton dossier.</p>
@@ -98,8 +100,8 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
   );
 }
 
-function CarteQuestion({ q, actuelle, valider }: { q: Question; actuelle: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
-  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' ? String(actuelle ?? valeurParDefaut(q) ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
+function CarteQuestion({ q, actuelle, defaut, valider }: { q: Question; actuelle: unknown; defaut: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
+  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' ? String(actuelle ?? defaut ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
   const [coches, setCoches] = useState<string[]>(() => (q.type === 'multi' && Array.isArray(actuelle) ? (actuelle as string[]) : []));
   const [libre, setLibre] = useState('');
   const [attente, setAttente] = useState(false);
@@ -121,13 +123,13 @@ function CarteQuestion({ q, actuelle, valider }: { q: Question; actuelle: unknow
     }
   };
 
-  const defaut = valeurParDefaut(q);
   const nombreValide = q.type === 'nombre' && saisie.trim() !== '' && Number.isFinite(Number(saisie.replace(/\s/g, '').replace(',', '.')));
 
   return (
     <div className="card grid" style={{ gap: 12 }}>
       <div className="msg coach"><b>{q.texte}</b>{q.aide && <span className="small" style={{ display: 'block', marginTop: 6 }}>💡 {q.aide}</span>}</div>
 
+      {q.type === 'materiel' && <EditeurMateriel initial={defaut as LigneMateriel[]} valider={(l) => valider(q, l)} />}
       {q.type === 'choix' && (
         <div className="row">{q.options.map((o) => <button key={o.v} type="button" className={`btn ${actuelle === o.v ? '' : 'sec'}`} onClick={() => valider(q, o.v)}>{o.l}</button>)}</div>
       )}
@@ -179,7 +181,7 @@ function CarteQuestion({ q, actuelle, valider }: { q: Question; actuelle: unknow
         </>
       )}
 
-      {q.type !== 'texte' && (
+      {q.type !== 'texte' && q.type !== 'materiel' && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (libre.trim()) demanderAuCoach(libre); }} style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
           <input aria-label="Répondre avec mes mots" placeholder="Ou réponds avec tes mots, le coach comprend…" value={libre} onChange={(e) => setLibre(e.target.value)} maxLength={500} style={{ flex: 1, minWidth: 200 }} />
           <button type="submit" className="btn sec" disabled={!libre.trim() || attente}>{attente ? 'Le coach réfléchit…' : 'Envoyer'}</button>

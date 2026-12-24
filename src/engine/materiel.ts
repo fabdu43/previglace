@@ -70,8 +70,34 @@ export function controleEquipement(inv: Investissement): Alerte[] {
   return a;
 }
 
+/**
+ * Regroupe les alertes de même nature quand plusieurs équipements sont concernés
+ * (« 3 équipements sans SAV » plutôt que trois alertes identiques).
+ */
+function regrouper(alertes: Alerte[]): Alerte[] {
+  const parNature = new Map<string, Alerte[]>();
+  for (const al of alertes) {
+    const nature = al.code.split(':')[0];
+    parNature.set(nature, [...(parNature.get(nature) ?? []), al]);
+  }
+  const noms = (l: Alerte[]) => l.map((x) => x.titre.split(' : ')[0].replace(/ d’occasion sans révision$/, '')).join(', ');
+  const TITRES: Record<string, (n: number) => [string, string]> = {
+    'prix-bas': (n) => [`${n} équipements à un prix très bas`, 'Prix très en dessous du neuf : vérifie l’état, l’âge, la révision et qui assure le SAV de chacun.'],
+    revision: (n) => [`${n} équipements d’occasion sans révision`, 'Demande une révision avec facture avant l’achat : le banquier la regardera.'],
+    sav: (n) => [`${n} équipements sans SAV identifié`, `Une panne un samedi d’août, c’est une journée de chiffre perdue. Trouve un frigoriste qui répare ce matériel, avec ses frais de déplacement et son délai en été. En attendant, une provision de ${fmt(PROVISION_DEPANNAGE_ANNUELLE)} par an et par machine de production est ajoutée aux charges.`],
+  };
+  const sortie: Alerte[] = [];
+  for (const [nature, l] of parNature) {
+    const t = TITRES[nature];
+    if (l.length < 2 || !t) { sortie.push(...l); continue; }
+    const [titre, detail] = t(l.length);
+    sortie.push({ code: `${nature}:plusieurs`, gravite: l.some((x) => x.gravite === 'bloquant') ? 'bloquant' : 'attention', titre, detail: `${noms(l)}. ${detail}` });
+  }
+  return sortie;
+}
+
 export function controleMateriel(projet: Projet): Alerte[] {
-  const a = projet.investissements.flatMap(controleEquipement);
+  const a = regrouper(projet.investissements.flatMap(controleEquipement));
   const cap = controleCapacite(projet);
   if (cap && !cap.suffisante) {
     a.push({

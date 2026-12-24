@@ -7,6 +7,7 @@ import { calculer, MOIS_LONGS } from '@/engine';
 import { lancerDiagnostic, REPONSES_PAR_DEFAUT, type Ouverture, type Reponses, type Zone } from '@/lib/diagnostic';
 import { keur } from '@/lib/format';
 import { LISTES } from '@/lib/listes';
+import { FABRICATIONS, materielPropose, MATERIELS, type Fabrication } from '@/lib/materiel';
 import { ListeNombre } from '@/components/ListeNombre';
 
 export const CLE_DIAGNOSTIC = 'previglace:diagnostic:v1';
@@ -91,14 +92,11 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           {r.marches && <Nombre titre="Marchés par semaine, en saison" cle="marchesParSemaine" valeur={r.marchesParSemaine} onChange={maj('marchesParSemaine')} format={(v) => `${v} par semaine`} />}
           {r.stands && <Nombre titre="Jours de stand par an" cle="joursStandsParAn" valeur={r.joursStandsParAn} onChange={maj('joursStandsParAn')} format={(v) => `${v} jour${v > 1 ? 's' : ''}`} />}
           {r.ambulant && <Nombre titre="Sorties par mois en été (vente ambulante)" cle="sortiesAmbulantParMoisEte" valeur={r.sortiesAmbulantParMoisEte} onChange={maj('sortiesAmbulantParMoisEte')} format={(v) => `${v} sorties`} />}
-          <Choix titre="Ta machine à glace italienne" valeur={r.machineEtat} onChange={maj('machineEtat')} options={[['neuve', 'Neuve'], ['occasion', 'D’occasion'], ['aucune', 'Pas de machine italienne']]} />
-          {r.machineEtat !== 'aucune' && (
-            <>
-              <Nombre titre="Son prix" cle="machinePrix" valeur={r.machinePrix} onChange={maj('machinePrix')} />
-              <Choix titre="Sais-tu qui la répare en cas de panne en plein été ?" valeur={r.machineSavConnu} onChange={maj('machineSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore']]} />
-            </>
-          )}
-          <Nombre titre="Autre matériel (vitrine, pasteurisateur, turbine, froid, mobilier)" cle="autresEquipements" valeur={r.autresEquipements} onChange={maj('autresEquipements')} zero="Rien d’autre" />
+          <Choix<Fabrication> titre="Qu’est-ce que tu vas fabriquer ?" valeur={r.fabrication} onChange={maj('fabrication')} options={FABRICATIONS.map((f) => [f.v, f.l])} />
+          <Nombre titre="Budget total de ton matériel" cle="materielBudget" valeur={r.materielBudget} onChange={maj('materielBudget')}
+            aide={`Matériel pris en compte : ${materielPropose(r.fabrication, r.ambulant).map((x) => MATERIELS[x.cle].libelle.toLowerCase()).join(', ')}. Tu le détailleras machine par machine dans ton espace.`} />
+          <Choix titre="Ton matériel sera plutôt…" valeur={r.materielEtat} onChange={maj('materielEtat')} options={[['neuf', 'Neuf'], ['occasion', 'D’occasion'], ['mixte', 'Un peu des deux']]} />
+          <Choix titre="Sais-tu qui le répare en cas de panne en plein été ?" valeur={r.materielSavConnu} onChange={maj('materielSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore']]} />
           <Nombre titre="Ton apport personnel" cle="apport" valeur={r.apport} onChange={maj('apport')} zero="Aucun apport" />
           <Nombre titre="Prêt d’honneur obtenu ou demandé" cle="pretHonneur" valeur={r.pretHonneur} onChange={maj('pretHonneur')} zero="Pas de prêt d’honneur" />
           <Nombre titre="Ta rémunération mensuelle, charges comprises" cle="remuneration" valeur={r.remuneration} onChange={maj('remuneration')} zero="Rien au début" />

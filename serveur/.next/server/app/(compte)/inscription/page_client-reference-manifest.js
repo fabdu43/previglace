@@ -1,6 +1,6 @@
 (() => {
 const p0 = "/_next/static/chunks/", p1 = "server/chunks/ssr/", p2 = "static/chunks/";
-const s = [p0+"12zzghlqdi8c5.js",p1+"[root-of-the-server]__04-7vwyb0b6so._.js",p1+"node_modules_next_dist_0jgy9d3pe8-ai._.js",p1+"node_modules_01xbj_9zg44kw._.js",p0+"0oc_w5y2utjft.js",p1+"_1ze5egikndo4t._.js",p1+"node_modules_085-yc8mw4_ol._.js",p1+"src_app_(compte)_Formulaires_tsx_19itwmi-fbu14._.js",p2+"3om-a92f_7-6q.css",p2+"12zzghlqdi8c5.js",p2+"0oc_w5y2utjft.js"];
+const s = [p0+"12zzghlqdi8c5.js",p1+"[root-of-the-server]__04-7vwyb0b6so._.js",p1+"node_modules_next_dist_0jgy9d3pe8-ai._.js",p1+"node_modules_01xbj_9zg44kw._.js",p0+"0oc_w5y2utjft.js",p1+"_1ze5egikndo4t._.js",p1+"node_modules_085-yc8mw4_ol._.js",p1+"src_app_(compte)_Formulaires_tsx_19itwmi-fbu14._.js",p2+"3w574c69bi8b0.css",p2+"12zzghlqdi8c5.js",p2+"0oc_w5y2utjft.js"];
 const r = (...a) => { const parts = []; for (let i = 0; i < a.length; i += 2) parts.push(s.slice(a[i], a[i] + a[i + 1])); return parts.length === 1 ? parts[0] : [].concat(...parts); };
 const l = [[s[0]],[s[1],s[2]],[],[s[0],s[4]],r(1,2,5,3),[{"path":s[8],"inlined":false}],[s[9]]];
 const e = (id, chunks, async = false) => ({ id, name: "*", chunks, async }), n = (id, chunks, async) => ({ "*": e(id, chunks, async) });

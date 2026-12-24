@@ -87,6 +87,33 @@ export async function POST(req: Request) {
     return Response.json({ erreur: 'Le projet envoyé est incomplet.' }, { status: 400 });
   }
 
+  // Réponse en flux : un espace est envoyé toutes les 8 s pour que le serveur web ne coupe pas
+  // la connexion pendant que le coach réfléchit ; le JSON final arrive à la fin (le client ignore les espaces).
+  const flux = new TransformStream<Uint8Array, Uint8Array>();
+  const ecrivain = flux.writable.getWriter();
+  const enc = new TextEncoder();
+  const battement = setInterval(() => { void ecrivain.write(enc.encode(' ')).catch(() => {}); }, 8000);
+  void (async () => {
+    let fin: object;
+    try {
+      fin = await traiter(projet, utilisateurId, contexte);
+    } catch {
+      fin = { projet, statut: 503, erreur: 'Coach indisponible. Ta réponse est enregistrée, réessaie dans un instant.' };
+    }
+    clearInterval(battement);
+    try {
+      await ecrivain.write(enc.encode(JSON.stringify(fin)));
+      await ecrivain.close();
+    } catch {
+      /* client parti : tout est déjà enregistré */
+    }
+  })();
+  return new Response(flux.readable, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
+}
+
+/** Échange avec le coach (boucle d'outils) ; renvoie le corps JSON final, avec un statut logique. */
+async function traiter(projetDepart: Projet, utilisateurId: string | null, contexte: string): Promise<object> {
+  let projet = projetDepart;
   try {
     // Sans clé API, le constructeur lève une erreur : elle est traitée plus bas.
     const client = new Anthropic();
@@ -129,14 +156,14 @@ export async function POST(req: Request) {
     const apres = lireInterview(projet);
     projet = { ...projet, interview: { ...apres, messages: [...apres.messages, { r: 'c' as const, t: texte }].slice(-400) } };
     await sauver(utilisateurId, projet);
-    return Response.json({ projet, texte, widget });
+    return { projet, texte, widget, statut: 200 };
   } catch (e) {
     // Le message du client reste enregistré : il pourra relancer.
-    const base = { projet };
-    if (e instanceof Anthropic.AuthenticationError) return Response.json({ ...base, erreur: 'Coach IA non configuré (clé API manquante ou invalide).' }, { status: 503 });
-    if (e instanceof Anthropic.RateLimitError) return Response.json({ ...base, erreur: 'Trop de demandes en même temps, réessaie dans une minute.' }, { status: 429 });
-    if (e instanceof Anthropic.APIError) return Response.json({ ...base, erreur: `Le coach ne répond pas (${e.status}). Ta réponse est enregistrée, réessaie.` }, { status: 502 });
+    const base = { projet: projetDepart };
+    if (e instanceof Anthropic.AuthenticationError) return { ...base, statut: 503, erreur: 'Coach IA non configuré (clé API manquante ou invalide).' };
+    if (e instanceof Anthropic.RateLimitError) return { ...base, statut: 429, erreur: 'Trop de demandes en même temps, réessaie dans une minute.' };
+    if (e instanceof Anthropic.APIError) return { ...base, statut: 502, erreur: `Le coach ne répond pas (${e.status}). Ta réponse est enregistrée, réessaie.` };
     console.error('interview', e);
-    return Response.json({ ...base, erreur: 'Coach indisponible. Ta réponse est enregistrée, réessaie dans un instant.' }, { status: 503 });
+    return { ...base, statut: 503, erreur: 'Coach indisponible. Ta réponse est enregistrée, réessaie dans un instant.' };
   }
 }

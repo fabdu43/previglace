@@ -47,9 +47,10 @@ export function Interview({ projet, setProjet, r, alertes, aller }: {
     setAttente(true); setErreur(null); setWidget(null);
     try {
       const res = await fetch('/api/interview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projet: p }) });
-      const json = await res.json().catch(() => ({}));
+      // La réponse peut commencer par des espaces (signal de vie pendant que le coach réfléchit).
+      const json = await res.text().then((t) => JSON.parse(t.trim())).catch(() => ({}));
       if (json.projet) setProjet(json.projet);
-      if (!res.ok) setErreur(json.erreur ?? 'Le coach ne répond pas. Ta réponse est enregistrée, réessaie.');
+      if (!res.ok || (json.statut && json.statut !== 200) || !json.texte) setErreur(json.erreur ?? 'Le coach ne répond pas. Ta réponse est enregistrée, réessaie.');
       else if (json.widget === 'materiel') setWidget('materiel');
     } catch {
       setErreur('Pas de connexion. Ta réponse est gardée, réessaie dans un instant.');

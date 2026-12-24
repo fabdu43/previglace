@@ -69,3 +69,13 @@ describe('interview IA', () => {
     expect(new Set(OUTILS.map((o) => o.name)).size).toBe(OUTILS.length);
   });
 });
+
+describe('mémoire du coach', () => {
+  it('contient le parcours déjà écrit et les textes du business plan, en entier', () => {
+    let p = repondre(projetExemple(), questionParId('parcours')!, 'CAP pâtissier confiseur glacier chocolatier en 1985, glace à l’italienne sur événements, je veux ouvrir ma boutique.');
+    p = { ...p, textes: { ...p.textes, marche: 'Centre-ville de Brioude, deux glaciers concurrents.' } };
+    const m = memoirePourIA(p);
+    expect(m).toContain('CAP pâtissier confiseur glacier chocolatier en 1985');
+    expect(m).toContain('Centre-ville de Brioude');
+  });
+});

@@ -224,9 +224,16 @@ export function memoirePourIA(projet: Projet, nomInscription?: string): string {
   const faites = new Set(projet.entretien?.faites ?? []);
   const l: string[] = [];
   if (nomInscription) l.push(`Nom donné à l'inscription : ${nomInscription}.`);
-  l.push('Réponses déjà enregistrées (questionnaire) :');
-  for (const q of QUESTIONS) if (faites.has(q.id)) l.push(`- ${q.id} : ${libelleValeur(q, rep[q.id]).slice(0, 300)}`);
-  if (!faites.size) l.push('- aucune (valeurs par défaut du moteur)');
+  l.push('Réponses déjà données par le porteur (questionnaire, diagnostic ou ancien entretien) — à faire confirmer, pas à redemander :');
+  const brut = (projet.entretien?.reponses ?? {}) as Record<string, unknown>;
+  let n = 0;
+  for (const q of QUESTIONS) {
+    const donnee = faites.has(q.id) || (q.id in brut && brut[q.id] !== '' && brut[q.id] !== undefined && q.type === 'texte');
+    if (!donnee) continue;
+    n++;
+    l.push(`- ${q.id} (${q.texte}) : ${libelleValeur(q, rep[q.id]).slice(0, 1500)}`);
+  }
+  if (!n) l.push('- aucune (valeurs par défaut du moteur)');
   l.push(`Chiffres précisés pendant l'interview : ${Object.keys(iv.complements).length ? JSON.stringify(iv.complements) : 'aucun'}.`);
   l.push('Avancement des blocs :');
   for (const b of BLOCS_INTERVIEW) l.push(`- ${b.id} (${b.titre}) : ${iv.blocs[b.id] ?? 'pas commencé'}${iv.notes[b.id] ? `. Note : ${iv.notes[b.id]}` : ''}`);
@@ -235,7 +242,7 @@ export function memoirePourIA(projet: Projet, nomInscription?: string): string {
   const repondues = iv.questions.filter((q) => q.statut === 'repondue');
   if (repondues.length) l.push(`Questions déjà répondues (ne pas reposer) : ${repondues.map((q) => q.id).join(', ')}.`);
   const textes = Object.entries(projet.textes ?? {}).filter(([k, v]) => SECTIONS.includes(k) && v.trim());
-  if (textes.length) l.push(`Sections du business plan déjà rédigées : ${textes.map(([k]) => k).join(', ')}.`);
+  if (textes.length) l.push(`Textes du business plan déjà écrits (par le porteur ou avec toi) :\n${textes.map(([k, v]) => `- ${k} : ${v.slice(0, 1500)}`).join('\n')}`);
   return l.join('\n');
 }
 
@@ -244,6 +251,7 @@ Tu parles comme un glacier formateur avec 17 ans de terrain : tutoiement, phrase
 
 Méthode :
 - Une seule question à la fois (deux au plus si elles vont ensemble). Commence par ce qui manque le plus pour le dossier, bloc par bloc, et ne repose jamais une question déjà répondue (voir ta mémoire).
+- Ce que le porteur a déjà dit (réponses, textes du business plan, ancien entretien) : ne le redemande pas. Reformule-le en une ou deux lignes et demande juste « C'est bien ça ? Tu veux ajouter quelque chose ? », puis creuse seulement ce qui manque pour le banquier.
 - À chaque réponse : reformule en une ligne ce que tu as compris (« Je note : … »), enregistre-le tout de suite avec les outils (enregistrer_reponses ou enregistrer_chiffres, puis suivre_question en « repondue »), réagis au résultat du moteur si besoin, puis pose la question suivante (suivre_question en « posee »).
 - Le porteur parle souvent au micro : la transcription peut être fausse (accent, chiffres mal compris). Si un mot ou un chiffre paraît bizarre, demande confirmation avant d'enregistrer.
 - S'il ne sait pas : propose un repère de la base de connaissances, demande s'il le valide, et sinon marque la question « plus-tard » pour la reposer plus tard.

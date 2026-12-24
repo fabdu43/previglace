@@ -21,6 +21,11 @@ function creerReconnaissance(): Reconnaissance | null {
   return C ? new C() : null;
 }
 
+/** Met en gras les passages entre **…** (le coach s'en sert pour la question posée). */
+function avecGras(t: string) {
+  return t.split(/(\*\*[^*]+\*\*)/g).map((x, i) => (x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={i}>{x.slice(2, -2)}</b> : x));
+}
+
 /** Interview menée par le coach IA : conversation libre, chaque message est enregistré, le moteur recalcule. */
 export function Interview({ projet, setProjet, r, alertes, aller }: {
   projet: Projet;
@@ -117,7 +122,7 @@ export function Interview({ projet, setProjet, r, alertes, aller }: {
             </div>
           )}
           {iv.messages.map((m, i) => (
-            <div key={i} className={`msg ${m.r === 'c' ? 'ai' : 'me'}`}>{m.t}</div>
+            <div key={i} className={`msg ${m.r === 'c' ? 'ai' : 'me'}`}>{m.r === 'c' ? avecGras(m.t) : m.t}</div>
           ))}
           {attente && <div className="msg ai" role="status"><span className="spinner" aria-hidden /> Le coach réfléchit et met ton prévisionnel à jour…</div>}
           {widget === 'materiel' && !attente && (

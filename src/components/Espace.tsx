@@ -10,13 +10,17 @@ import { Previsionnel } from '@/components/Previsionnel';
 import { deconnecter } from '@/app/(compte)/actions';
 import { calculer, controlesBanquier, diagnostic, type Projet } from '@/engine';
 import { CLE_DIAGNOSTIC } from '@/app/diagnostic/Questionnaire';
-import { prochaineQuestion } from '@/lib/entretien';
 import { FORMULES, type Formule } from '@/lib/formules';
 import { completerProjet } from '@/lib/projet';
+import { Interview } from '@/components/Interview';
+import { BLOCS_INTERVIEW, lireInterview } from '@/lib/interview/interview';
 import { useProjet, type EtatSauvegarde } from '@/lib/useProjet';
 
+const interviewTerminee = (p: Projet) => BLOCS_INTERVIEW.every((b) => lireInterview(p).blocs[b.id] === 'fait');
+
 const ONGLETS = [
-  ['entretien', 'Entretien'],
+  ['interview', 'Interview avec le coach'],
+  ['entretien', 'Questionnaire rapide'],
   ['previsionnel', 'Prévisionnel'],
   ['hypotheses', 'Mes hypothèses'],
   ['coach', 'Coach : mois difficiles'],
@@ -45,7 +49,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
     }
   }, []);
   const exemple = projet.nom === 'Les Glaces de Léa';
-  const [onglet, setOnglet] = useState<Onglet>(() => (enLigne && prochaineQuestion(projet) ? 'entretien' : 'previsionnel'));
+  const [onglet, setOnglet] = useState<Onglet>(() => (enLigne ? (interviewTerminee(projet) ? 'previsionnel' : 'interview') : 'previsionnel'));
   const r = useMemo(() => calculer(projet), [projet]);
   const alertes = useMemo(() => controlesBanquier(projet, r), [projet, r]);
   const d = useMemo(() => diagnostic(projet, r), [projet, r]);
@@ -74,7 +78,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
           <div className="al ok noprint" style={{ marginTop: 12 }}>
             <span className="pastille" aria-hidden />
             <div style={{ flex: 1 }}><b>Tu as fait le diagnostic gratuit.</b><span className="small">Reprends tes réponses comme point de départ : l’entretien continuera là où le diagnostic s’est arrêté.</span></div>
-            <button type="button" className="btn sm" onClick={() => { setProjet(diagGratuit); localStorage.removeItem(CLE_DIAGNOSTIC); setDiagGratuit(null); setOnglet('entretien'); }}>Reprendre mon diagnostic</button>
+            <button type="button" className="btn sm" onClick={() => { setProjet(diagGratuit); localStorage.removeItem(CLE_DIAGNOSTIC); setDiagGratuit(null); setOnglet('interview'); }}>Reprendre mon diagnostic</button>
           </div>
         )}
         {enLigne && exemple && !diagGratuit && (
@@ -93,6 +97,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
         <nav className="tabs" aria-label="Sections">
           {ONGLETS.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k} onClick={() => setOnglet(k)}>{l}</button>)}
         </nav>
+        {onglet === 'interview' && <Interview projet={projet} setProjet={setProjet} r={r} alertes={alertes} aller={setOnglet} />}
         {onglet === 'entretien' && <Entretien projet={projet} setProjet={setProjet} r={r} alertes={alertes} aller={setOnglet} nomInscription={nomInscription} />}
         {onglet === 'previsionnel' && <Previsionnel projet={projet} maj={maj} r={r} alertes={alertes} />}
         {onglet === 'hypotheses' && <Hypotheses projet={projet} maj={maj} />}

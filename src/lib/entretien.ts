@@ -6,6 +6,7 @@
  * ⚠️ Les valeurs de référence proposées (« si tu ne sais pas ») sont des repères provisoires,
  * à remplacer par les références métier de PréviGlace.
  */
+import { appliquerComplements, type Complements } from './interview/complements';
 import { MOIS_LONGS, type Projet } from '@/engine';
 import { PRODUITS, libelleMateriel, materielDepuisBudget, normaliserMateriel, type LigneMateriel } from './materiel';
 import { projetDepuisReponses, REPONSES_PAR_DEFAUT, type Reponses } from './diagnostic';
@@ -255,7 +256,7 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
   if (q.id === 'statut') textes.juridique = STATUT[r.statut];
 
   const faites = Array.from(new Set([...(projet.entretien?.faites ?? []), q.id])).filter((x) => !(fabricationChangee && x === 'materiel'));
-  const nouveau: Projet = {
+  let nouveau: Projet = {
     ...base,
     nom: r.nomProjet || 'Mon projet de glacier',
     porteur: r.prenom,
@@ -263,12 +264,14 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
     actionsCoach: projet.actionsCoach,
     textes,
   };
+  // Les chiffres précisés pendant l'interview IA sont réappliqués : une réponse ne les efface pas.
+  if (projet.interview) nouveau = { ...appliquerComplements(nouveau, projet.interview.complements as Complements), interview: projet.interview };
   return { ...nouveau, entretien: { reponses: { ...r }, faites, empreinte: empreinte(nouveau) } };
 }
 
 /** Empreinte des chiffres du projet (hors textes et entretien), pour savoir s'ils ont été modifiés ailleurs. */
 export function empreinte(projet: Projet): string {
-  const { textes: _t, entretien: _e, actionsCoach: _a, ...chiffres } = projet;
+  const { textes: _t, entretien: _e, actionsCoach: _a, interview: _i, ...chiffres } = projet;
   const s = JSON.stringify(chiffres);
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;

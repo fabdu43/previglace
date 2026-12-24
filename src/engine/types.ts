@@ -147,6 +147,21 @@ export interface Projet {
   textes?: Record<string, string>;
   /** Avancement de l'entretien guidé : réponses données et questions déjà traitées (voir src/lib/entretien.ts). */
   entretien?: { reponses: Record<string, unknown>; faites: string[]; empreinte?: string; courante?: string };
+  /** Interview menée par l'IA (voir src/lib/interview) : conversation, mémoire, chiffres précisés. */
+  interview?: InterviewProjet;
+}
+
+export interface InterviewProjet {
+  /** Conversation affichée (c = coach, u = utilisateur). */
+  messages: { r: 'c' | 'u'; t: string }[];
+  /** Mémoire du coach, par bloc : ce qu'il a appris et ce qui reste à creuser. */
+  notes: Record<string, string>;
+  /** Avancement des blocs de l'interview. */
+  blocs: Record<string, 'en-cours' | 'fait'>;
+  /** Chiffres précisés pendant l'interview, réappliqués après chaque recalcul de l'entretien. */
+  complements: Record<string, unknown>;
+  /** Questions suivies par le coach : posées, répondues, ou à reposer plus tard. */
+  questions: { id: string; texte: string; bloc: string; statut: 'posee' | 'repondue' | 'plus-tard' }[];
 }
 
 export interface ActionCoach {

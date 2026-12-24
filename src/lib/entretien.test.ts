@@ -68,5 +68,12 @@ describe('entretien guidé', () => {
     expect(modifieHorsEntretien({ ...p, textes: { projet: 'autre' } })).toBe(false);
     p = revenirA(p, 'prenom');
     expect(prochaineQuestion(p)?.id).toBe('prenom');
+    p = repondre(p, q('prenom'), 'Paul');
+    p = repondre(p, q('loyer'), 350);
+    p = revenirA(p, 'loyer');
+    expect(prochaineQuestion(p)?.id).toBe('loyer');
+    p = repondre(p, q('loyer'), 400);
+    expect(lireReponses(p).loyer).toBe(400);
+    expect(prochaineQuestion(p)?.id).toBe('experience');
   });
 });

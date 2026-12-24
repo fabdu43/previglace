@@ -6,6 +6,8 @@ import { Graphique } from '@/components/Previsionnel';
 import { calculer, MOIS_LONGS } from '@/engine';
 import { lancerDiagnostic, REPONSES_PAR_DEFAUT, type Ouverture, type Reponses, type Zone } from '@/lib/diagnostic';
 import { keur } from '@/lib/format';
+import { LISTES } from '@/lib/listes';
+import { ListeNombre } from '@/components/ListeNombre';
 
 export const CLE_DIAGNOSTIC = 'previglace:diagnostic:v1';
 
@@ -20,6 +22,18 @@ function Choix<T extends string | number | boolean>({ titre, valeur, options, on
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const euro = (v: number) => `${v.toLocaleString('fr-FR')} €`;
+
+function Nombre({ titre, cle, valeur, onChange, format = euro, zero, aide }: { titre: string; cle: keyof typeof LISTES; valeur: number; onChange: (v: number) => void; format?: (v: number) => string; zero?: string; aide?: string }) {
+  return (
+    <div>
+      <label htmlFor={`q-${cle}`} style={{ fontWeight: 600, display: 'block', marginBottom: 6 }}>{titre}</label>
+      <ListeNombre id={`q-${cle}`} valeur={valeur} valeurs={LISTES[cle]} onChange={onChange} format={format} zero={zero} />
+      {aide && <p className="small mut" style={{ margin: '4px 0 0' }}>{aide}</p>}
+    </div>
   );
 }
 
@@ -68,27 +82,27 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           <Choix<Ouverture> titre="Quand es-tu ouvert ?" valeur={r.ouverture} onChange={maj('ouverture')} options={[['annee', 'Toute l’année'], ['mars-octobre', 'De mars à octobre'], ['avril-septembre', 'D’avril à septembre']]} />
           {r.boutique && (
             <>
-              <Choix titre="Clients par jour en juillet, en boutique" valeur={r.clientsJourEte} onChange={maj('clientsJourEte')} options={[[100, '100'], [200, '200'], [300, '300'], [450, '450'], [600, '600 et +']]} />
-              <Choix titre="Panier moyen par client (TTC)" valeur={r.panierTTC} onChange={maj('panierTTC')} options={[[4, '4 €'], [5, '5 €'], [6, '6 €'], [7.5, '7,50 €'], [9, '9 €']]} />
-              <Choix titre="Loyer mensuel (HT)" valeur={r.loyer} onChange={maj('loyer')} options={[[800, '800 €'], [1500, '1 500 €'], [2500, '2 500 €'], [4000, '4 000 €']]} />
-              <Choix titre="Travaux d’aménagement" valeur={r.travaux} onChange={maj('travaux')} options={[[5000, '5 000 €'], [25000, '25 000 €'], [50000, '50 000 €'], [90000, '90 000 €']]} />
+              <Nombre titre="Clients par jour en juillet, en boutique" cle="clientsJourEte" valeur={r.clientsJourEte} onChange={maj('clientsJourEte')} format={(v) => `${v.toLocaleString('fr-FR')} clients`} />
+              <Nombre titre="Panier moyen par client (TTC)" cle="panierTTC" valeur={r.panierTTC} onChange={maj('panierTTC')} format={(v) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} />
+              <Nombre titre="Loyer mensuel, charges comprises" cle="loyer" valeur={r.loyer} onChange={maj('loyer')} zero="Pas de loyer" />
+              <Nombre titre="Travaux d’aménagement" cle="travaux" valeur={r.travaux} onChange={maj('travaux')} zero="Aucun travaux" />
             </>
           )}
-          {r.marches && <Choix titre="Marchés par semaine, en saison" valeur={r.marchesParSemaine} onChange={maj('marchesParSemaine')} options={[[1, '1'], [2, '2'], [4, '4'], [6, '6']]} />}
-          {r.stands && <Choix titre="Jours de stand par an" valeur={r.joursStandsParAn} onChange={maj('joursStandsParAn')} options={[[5, '5'], [10, '10'], [25, '25'], [50, '50']]} />}
-          {r.ambulant && <Choix titre="Sorties par mois en été (vente ambulante)" valeur={r.sortiesAmbulantParMoisEte} onChange={maj('sortiesAmbulantParMoisEte')} options={[[6, '6'], [12, '12'], [20, '20'], [26, '26']]} />}
+          {r.marches && <Nombre titre="Marchés par semaine, en saison" cle="marchesParSemaine" valeur={r.marchesParSemaine} onChange={maj('marchesParSemaine')} format={(v) => `${v} par semaine`} />}
+          {r.stands && <Nombre titre="Jours de stand par an" cle="joursStandsParAn" valeur={r.joursStandsParAn} onChange={maj('joursStandsParAn')} format={(v) => `${v} jour${v > 1 ? 's' : ''}`} />}
+          {r.ambulant && <Nombre titre="Sorties par mois en été (vente ambulante)" cle="sortiesAmbulantParMoisEte" valeur={r.sortiesAmbulantParMoisEte} onChange={maj('sortiesAmbulantParMoisEte')} format={(v) => `${v} sorties`} />}
           <Choix titre="Ta machine à glace italienne" valeur={r.machineEtat} onChange={maj('machineEtat')} options={[['neuve', 'Neuve'], ['occasion', 'D’occasion'], ['aucune', 'Pas de machine italienne']]} />
           {r.machineEtat !== 'aucune' && (
             <>
-              <Choix titre="Son prix" valeur={r.machinePrix} onChange={maj('machinePrix')} options={[[1000, '1 000 €'], [4000, '4 000 €'], [8000, '8 000 €'], [12000, '12 000 €'], [18000, '18 000 €']]} />
+              <Nombre titre="Son prix" cle="machinePrix" valeur={r.machinePrix} onChange={maj('machinePrix')} />
               <Choix titre="Sais-tu qui la répare en cas de panne en plein été ?" valeur={r.machineSavConnu} onChange={maj('machineSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore']]} />
             </>
           )}
-          <Choix titre="Autre matériel (vitrine, pasteurisateur, turbine, froid, mobilier)" valeur={r.autresEquipements} onChange={maj('autresEquipements')} options={[[10000, '10 000 €'], [35000, '35 000 €'], [60000, '60 000 €'], [90000, '90 000 €']]} />
-          <Choix titre="Ton apport personnel" valeur={r.apport} onChange={maj('apport')} options={[[0, 'Aucun'], [10000, '10 000 €'], [25000, '25 000 €'], [40000, '40 000 €'], [70000, '70 000 €']]} />
-          <Choix titre="Prêt d’honneur obtenu" valeur={r.pretHonneur} onChange={maj('pretHonneur')} options={[[0, 'Non'], [10000, '10 000 €'], [20000, '20 000 €']]} />
-          <Choix titre="Ta rémunération mensuelle, charges comprises" valeur={r.remuneration} onChange={maj('remuneration')} options={[[0, 'Rien au début'], [1200, '1 200 €'], [1800, '1 800 €'], [2500, '2 500 €'], [3500, '3 500 €']]} />
-          <Choix titre="Saisonniers en plein été" valeur={r.saisonniersEte} onChange={maj('saisonniersEte')} options={[[0, 'Aucun'], [1, '1'], [2, '2'], [4, '4'], [6, '6']]} />
+          <Nombre titre="Autre matériel (vitrine, pasteurisateur, turbine, froid, mobilier)" cle="autresEquipements" valeur={r.autresEquipements} onChange={maj('autresEquipements')} zero="Rien d’autre" />
+          <Nombre titre="Ton apport personnel" cle="apport" valeur={r.apport} onChange={maj('apport')} zero="Aucun apport" />
+          <Nombre titre="Prêt d’honneur obtenu ou demandé" cle="pretHonneur" valeur={r.pretHonneur} onChange={maj('pretHonneur')} zero="Pas de prêt d’honneur" />
+          <Nombre titre="Ta rémunération mensuelle, charges comprises" cle="remuneration" valeur={r.remuneration} onChange={maj('remuneration')} zero="Rien au début" />
+          <Nombre titre="Saisonniers en plein été" cle="saisonniersEte" valeur={r.saisonniersEte} onChange={maj('saisonniersEte')} format={(v) => `${v} saisonnier${v > 1 ? 's' : ''}`} zero="Aucun" />
           <button className="btn" type="button" onClick={voir} disabled={aucunMode} style={{ justifySelf: 'start' }}>
             {aucunMode ? 'Choisis au moins un lieu de vente' : vu ? 'Mettre à jour mon diagnostic' : 'Voir mon diagnostic'}
           </button>

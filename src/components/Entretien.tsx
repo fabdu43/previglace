@@ -6,6 +6,8 @@ import {
   repondre, revenirA, valeurParDefaut, type Question,
 } from '@/lib/entretien';
 import { keur } from '@/lib/format';
+import { estCleListe, LISTES } from '@/lib/listes';
+import { ListeNombre } from '@/components/ListeNombre';
 
 type Proposition = { valeur: unknown; libelle: string; message: string } | { valeur: null; message: string };
 
@@ -97,7 +99,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
 }
 
 function CarteQuestion({ q, actuelle, valider }: { q: Question; actuelle: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
-  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' ? String(actuelle ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
+  const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' ? String(actuelle ?? valeurParDefaut(q) ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
   const [coches, setCoches] = useState<string[]>(() => (q.type === 'multi' && Array.isArray(actuelle) ? (actuelle as string[]) : []));
   const [libre, setLibre] = useState('');
   const [attente, setAttente] = useState(false);
@@ -148,8 +150,15 @@ function CarteQuestion({ q, actuelle, valider }: { q: Question; actuelle: unknow
       )}
       {q.type === 'nombre' && (
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (nombreValide) valider(q, saisie); }}>
-          <input inputMode="decimal" aria-label={q.texte} value={saisie} onChange={(e) => setSaisie(e.target.value)} style={{ width: 160 }} />
-          <span className="mut">{q.unite}</span>
+          {estCleListe(q.id) ? (
+            <ListeNombre valeur={nombreValide ? Number(saisie.replace(/\s/g, '').replace(',', '.')) : Number(defaut)} valeurs={LISTES[q.id]}
+              onChange={(v) => setSaisie(String(v))} format={(v) => libelleValeur(q, v)} min={q.min} max={q.max} />
+          ) : (
+            <>
+              <input inputMode="decimal" aria-label={q.texte} value={saisie} onChange={(e) => setSaisie(e.target.value)} style={{ width: 160 }} />
+              <span className="mut">{q.unite}</span>
+            </>
+          )}
           <button type="submit" className="btn" disabled={!nombreValide}>Valider</button>
           <button type="button" className="btn sec" onClick={() => valider(q, defaut, `Je mets le repère : ${libelleValeur(q, defaut)}. Tu pourras le changer quand tu en sauras plus.`)}>Je ne sais pas, prends le repère ({libelleValeur(q, defaut)})</button>
         </form>

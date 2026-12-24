@@ -115,7 +115,7 @@ export const QUESTIONS: Question[] = [
   { id: 'autresEquipements', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Et le reste du matériel : vitrine, pasteurisateur, turbine, congélateurs, mobilier ?', aide: 'Repère : 25 000 à 45 000 € pour équiper une boutique de glace artisanale.' },
 
   // 6. Charges
-  { id: 'loyer', bloc: 'charges', type: 'nombre', unite: '€ HT par mois', min: 0, max: 20000, pas: 50, si: (r) => a(r, 'boutique'), texte: 'Quel loyer pour la boutique ?' },
+  { id: 'loyer', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 20000, pas: 50, si: (r) => a(r, 'boutique'), texte: 'Quel loyer mensuel pour la boutique, charges comprises ?' },
   { id: 'saisonniersEte', bloc: 'charges', type: 'nombre', unite: 'personnes', min: 0, max: 20, texte: 'Combien de saisonniers en juin, juillet et août (en plus de toi) ?', aide: 'Repère : 1 à 3 en boutique en saison. Le moteur compte un mi-temps le reste de la saison.' },
   { id: 'remuneration', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 10000, pas: 50, texte: 'Combien veux-tu te verser par mois, charges sociales comprises ?', aide: 'Ne te mets pas à zéro : le banquier veut voir que tu peux vivre de ton affaire.' },
 
@@ -148,7 +148,10 @@ export function questionsActives(r: ReponsesEntretien): Question[] {
 export function prochaineQuestion(projet: Projet): Question | null {
   const r = lireReponses(projet);
   const faites = new Set(projet.entretien?.faites ?? []);
-  return questionsActives(r).find((q) => !faites.has(q.id)) ?? null;
+  const actives = questionsActives(r);
+  // Une question que le client a demandé à modifier passe en premier.
+  const courante = actives.find((q) => q.id === projet.entretien?.courante && !faites.has(q.id));
+  return courante ?? actives.find((q) => !faites.has(q.id)) ?? null;
 }
 
 export function avancement(projet: Projet): { faites: number; total: number } {
@@ -258,7 +261,7 @@ export function modifieHorsEntretien(projet: Projet): boolean {
 /** Revenir sur une question : elle sera reposée. */
 export function revenirA(projet: Projet, id: Cle): Projet {
   const faites = (projet.entretien?.faites ?? []).filter((x) => x !== id);
-  return { ...projet, entretien: { reponses: projet.entretien?.reponses ?? {}, faites } };
+  return { ...projet, entretien: { ...projet.entretien, reponses: projet.entretien?.reponses ?? {}, faites, courante: id } };
 }
 
 export function questionParId(id: string): Question | undefined {

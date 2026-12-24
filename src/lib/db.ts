@@ -9,6 +9,9 @@ export function db(): Pool {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL manquante');
   pool = mysql.createPool({ uri: url, connectionLimit: 5, timezone: 'Z', dateStrings: false, charset: 'utf8mb4' });
+  // Le serveur MySQL d'o2switch est à l'heure de Paris : on force l'UTC pour que CURRENT_TIMESTAMP / NOW()
+  // soient cohérents avec les dates écrites par le code (versSql, en UTC).
+  pool.pool.on('connection', (c) => { c.query("SET time_zone = '+00:00'"); });
   return pool;
 }
 

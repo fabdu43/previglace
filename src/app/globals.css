@@ -136,3 +136,8 @@ ol.etapes li.encours { background: var(--cocoa); color: #fff; border-color: var(
 select.liste { width: auto; font: 500 15px Inter, sans-serif; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 180px; }
 .materiel { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .materiel.on { background: var(--soft); }
+
+/* Petit indicateur de chargement (retour de paiement). */
+.spinner { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: tourne .8s linear infinite; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

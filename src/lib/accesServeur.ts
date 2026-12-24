@@ -33,6 +33,12 @@ export async function venduesCeMois(formule: Formule): Promise<number> {
  * Enregistre l'accès à partir d'une session Checkout payée. Idempotent : appelé par le webhook
  * et par la page de remerciement, le premier arrivé écrit, le second ne change rien.
  */
+/** Vrai si cette session Stripe est déjà enregistrée pour cet utilisateur (par le webhook). */
+export async function paiementDejaEnregistre(utilisateurId: string, sessionId: string): Promise<boolean> {
+  const l = await une<{ s: string | null }>('SELECT stripe_checkout_session AS s FROM acces WHERE utilisateur_id = ?', [utilisateurId]);
+  return l?.s === sessionId;
+}
+
 export async function enregistrerPaiement(session: Stripe.Checkout.Session): Promise<boolean> {
   const ligne = accesDepuisSession({
     id: session.id,

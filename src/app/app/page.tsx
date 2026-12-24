@@ -29,5 +29,5 @@ export default async function Page() {
   } catch {
     /* données illisibles : on repart de l'exemple */
   }
-  return <Espace enLigne={{ id: ligne.id, projet: completerProjet(donnees) }} expireLe={acces.expireLe.toISOString()} formule={deja?.formule} lienVisio={process.env.LIEN_RESERVATION_VISIO || undefined} />;
+  return <Espace enLigne={{ id: ligne.id, projet: completerProjet(donnees) }} expireLe={acces.expireLe.toISOString()} formule={deja?.formule} lienVisio={process.env.LIEN_RESERVATION_VISIO || undefined} nomInscription={`${utilisateur.prenom} ${utilisateur.nom}`.trim() || undefined} />;
 }

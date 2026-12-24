@@ -4,3 +4,26 @@ export function cheminSur(suite: unknown, defaut = '/app'): string {
   if (!suite.startsWith('/') || suite.startsWith('//') || suite.startsWith('/\\')) return defaut;
   return suite;
 }
+
+/**
+ * Redirection avec un chemin relatif (« Location: /app »). Derrière le serveur d'o2switch,
+ * l'adresse vue par Next est l'hôte interne (tulipier.o2switch.net:3000) : une URL absolue
+ * construite depuis la requête enverrait le visiteur sur une page qui ne répond pas.
+ */
+export function redirectionInterne(chemin: string, status = 307): Response {
+  return new Response(null, { status, headers: { Location: chemin } });
+}
+
+/**
+ * Adresse publique du site pour une redirection absolue (le proxy de Next en exige une).
+ * SITE_URL / NEXT_PUBLIC_SITE_URL si renseignées, sinon l'hôte transmis par le serveur web,
+ * sinon l'adresse locale en développement, sinon https://previglace.fr.
+ */
+export function originePublique(req: { headers: Headers; nextUrl: { origin: string; hostname: string } }): string {
+  const env = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL;
+  if (env) return env.replace(/\/$/, '');
+  const fwd = req.headers.get('x-forwarded-host')?.split(',')[0].trim();
+  if (fwd && !fwd.includes('o2switch')) return `${req.headers.get('x-forwarded-proto')?.split(',')[0].trim() || 'https'}://${fwd}`;
+  if (['localhost', '127.0.0.1'].includes(req.nextUrl.hostname)) return req.nextUrl.origin;
+  return 'https://previglace.fr';
+}

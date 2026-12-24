@@ -14,7 +14,8 @@ import type { LigneMateriel } from '@/lib/materiel';
 type Proposition = { valeur: unknown; libelle: string; message: string } | { valeur: null; message: string };
 
 /** Entretien guidé : une question à la fois, dans l'ordre des blocs ; chaque réponse recalcule le prévisionnel. */
-export function Entretien({ projet, setProjet, r, alertes, aller }: {
+export function Entretien({ projet, setProjet, r, alertes, aller, nomInscription }: {
+  nomInscription?: string;
   projet: Projet;
   setProjet: (p: Projet) => void;
   r: ResultatPrevisionnel;
@@ -60,7 +61,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
 
         {dernier && <div className="msg coach" role="status">{dernier}</div>}
 
-        {q ? <CarteQuestion key={q.id} q={q} actuelle={reponses[q.id]} defaut={valeurParDefaut(q, reponses)} valider={valider} /> : (
+        {q ? <CarteQuestion key={q.id} q={q} actuelle={reponses[q.id]} defaut={valeurParDefaut(q, reponses)} valider={valider} nomInscription={q.id === 'prenom' && !reponses.prenom ? nomInscription : undefined} /> : (
           <div className="card">
             <h3>Entretien terminé, bravo.</h3>
             <p className="mut">Ton prévisionnel est construit à partir de tes réponses. Regarde maintenant les chiffres et ce que le banquier va relever, puis relis ton dossier.</p>
@@ -100,7 +101,24 @@ export function Entretien({ projet, setProjet, r, alertes, aller }: {
   );
 }
 
-function CarteQuestion({ q, actuelle, defaut, valider }: { q: Question; actuelle: unknown; defaut: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
+function CarteQuestion({ q, actuelle, defaut, valider, nomInscription }: { q: Question; actuelle: unknown; defaut: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void; nomInscription?: string }) {
+  const [corriger, setCorriger] = useState(false);
+  // Le nom donné à l'inscription : on le confirme au lieu de le redemander.
+  if (q.id === 'prenom' && nomInscription && !corriger) {
+    return (
+      <div className="card grid" style={{ gap: 12 }}>
+        <div className="msg coach"><b>On commence simple : tu t’appelles bien {nomInscription} ?</b></div>
+        <div className="row">
+          <button type="button" className="btn" onClick={() => valider(q, nomInscription)}>Oui, c’est moi</button>
+          <button type="button" className="btn sec" onClick={() => setCorriger(true)}>Non, je corrige</button>
+        </div>
+      </div>
+    );
+  }
+  return <CarteQuestionDetail q={q} actuelle={actuelle ?? (q.id === 'prenom' ? nomInscription : undefined)} defaut={defaut} valider={valider} />;
+}
+
+function CarteQuestionDetail({ q, actuelle, defaut, valider }: { q: Question; actuelle: unknown; defaut: unknown; valider: (q: Question, v: unknown, commentaire?: string) => void }) {
   const [saisie, setSaisie] = useState<string>(() => (q.type === 'nombre' || q.type === 'mois' ? String(actuelle ?? defaut ?? '') : q.type === 'texte' ? String(actuelle ?? '') : ''));
   const [coches, setCoches] = useState<string[]>(() => (q.type === 'multi' && Array.isArray(actuelle) ? (actuelle as string[]) : []));
   const [libre, setLibre] = useState('');

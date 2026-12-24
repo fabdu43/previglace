@@ -33,7 +33,7 @@ const LIBELLE_SAUVEGARDE: Record<EtatSauvegarde, string> = {
   erreur: 'Échec de l’enregistrement, vérifie ta connexion',
 };
 
-export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { id: string; projet: Projet }; expireLe?: string; formule?: Formule; lienVisio?: string }) {
+export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }: { enLigne?: { id: string; projet: Projet }; expireLe?: string; formule?: Formule; lienVisio?: string; nomInscription?: string }) {
   const { projet, setProjet, maj, reinitialiser, sauvegarde } = useProjet(enLigne);
   const [diagGratuit, setDiagGratuit] = useState<Projet | null>(null);
   useEffect(() => {
@@ -93,7 +93,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio }: { enLigne?: { 
         <nav className="tabs" aria-label="Sections">
           {ONGLETS.map(([k, l]) => <button key={k} type="button" aria-pressed={onglet === k} onClick={() => setOnglet(k)}>{l}</button>)}
         </nav>
-        {onglet === 'entretien' && <Entretien projet={projet} setProjet={setProjet} r={r} alertes={alertes} aller={setOnglet} />}
+        {onglet === 'entretien' && <Entretien projet={projet} setProjet={setProjet} r={r} alertes={alertes} aller={setOnglet} nomInscription={nomInscription} />}
         {onglet === 'previsionnel' && <Previsionnel projet={projet} maj={maj} r={r} alertes={alertes} />}
         {onglet === 'hypotheses' && <Hypotheses projet={projet} maj={maj} />}
         {onglet === 'coach' && <Coach projet={projet} setProjet={setProjet} r={r} d={d} />}

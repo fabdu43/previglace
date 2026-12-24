@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { originePublique } from '@/lib/redirection';
 
 /**
  * Renvoie vers la connexion quand aucun cookie de session n'est présent sur l'espace client.
@@ -7,9 +8,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 export function proxy(request: NextRequest) {
   if (!process.env.DATABASE_URL) return NextResponse.next(); // mode démo
   if (!request.cookies.has('pg_session')) {
-    const dest = request.nextUrl.clone();
-    dest.search = '';
-    dest.pathname = '/connexion';
+    // Derrière o2switch, l'hôte vu ici peut être l'hôte interne : on repart de l'adresse publique.
+    const dest = new URL('/connexion', originePublique(request));
     dest.searchParams.set('suite', request.nextUrl.pathname);
     return NextResponse.redirect(dest);
   }

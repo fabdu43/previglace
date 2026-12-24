@@ -96,12 +96,12 @@ export const QUESTIONS: Question[] = [
     { v: 'bord-de-mer', l: 'Bord de mer, zone touristique' }, { v: 'centre-ville', l: 'Centre-ville' },
     { v: 'montagne', l: 'Montagne' }, { v: 'campagne', l: 'Campagne, petite ville' },
   ], aide: 'La zone règle la saisonnalité : en bord de mer, juillet et août font l’essentiel de l’année.' },
-  { id: 'moisOuverture', bloc: 'marche', type: 'mois', texte: 'Tu ouvres à partir de quel mois ?', aide: 'Ouvert toute l’année : choisis janvier ici, puis décembre pour la fermeture.' },
-  { id: 'moisFermeture', bloc: 'marche', type: 'mois', texte: 'Et ton dernier mois d’ouverture ?' },
+  { id: 'moisOuverture', bloc: 'marche', type: 'mois', texte: 'Ton premier mois d’ouverture ?', aide: 'Ouvert toute l’année : choisis janvier ici, puis décembre comme dernier mois.' },
+  { id: 'moisFermeture', bloc: 'marche', type: 'mois', texte: 'Ton dernier mois travaillé (inclus) ?', aide: 'Si tu fermes le 1er septembre, choisis août. Si tu travailles encore une partie de septembre, choisis septembre : le logiciel le compte comme un petit mois.' },
   { id: 'concurrence', bloc: 'marche', type: 'texte', facultatif: true, texte: 'Quels glaciers sont déjà autour de toi, et qu’est-ce qui te rendra différent ?', aide: 'Le banquier pose toujours la question. Ce texte part dans « Le marché et la concurrence ».' },
 
   // 4. Activité
-  { id: 'clientsJourEte', bloc: 'activite', type: 'nombre', unite: 'clients par jour', min: 10, max: 3000, si: (r) => a(r, 'boutique'), texte: 'Un jour moyen de juillet, combien de clients penses-tu servir en boutique ?', aide: 'Repère : 150 à 400 clients par jour en juillet dans une rue passante de station balnéaire, beaucoup moins en centre-ville de petite ville. Le moteur applique la saison aux autres mois.' },
+  { id: 'clientsJourEte', bloc: 'activite', type: 'nombre', unite: 'clients par jour', min: 10, max: 3000, si: (r) => a(r, 'boutique'), texte: 'Un jour moyen d’août, ton plus gros mois, combien de clients penses-tu servir en boutique ?', aide: 'Repère : 150 à 400 clients par jour en août dans une rue passante de station balnéaire, beaucoup moins en centre-ville de petite ville. Le moteur en déduit les autres mois : juin et septembre sont bien plus petits.' },
   { id: 'marchesParSemaine', bloc: 'activite', type: 'nombre', unite: 'marchés par semaine', min: 1, max: 14, si: (r) => a(r, 'marches'), texte: 'Combien de marchés par semaine en saison ?', aide: 'Repère : 2 à 4 marchés par semaine de mai à septembre.' },
   { id: 'joursStandsParAn', bloc: 'activite', type: 'nombre', unite: 'jours par an', min: 1, max: 200, si: (r) => a(r, 'stands'), texte: 'Combien de jours de stand par an (grandes surfaces, événements) ?', aide: 'La redevance n’est payée que les jours où tu es présent.' },
   { id: 'sortiesAmbulantParMoisEte', bloc: 'activite', type: 'nombre', unite: 'sorties par mois', min: 1, max: 31, si: (r) => a(r, 'ambulant'), texte: 'En plein été, combien de sorties en ambulant par mois ?' },

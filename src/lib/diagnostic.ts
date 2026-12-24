@@ -16,7 +16,7 @@ export interface Reponses {
   /** Mois d'ouverture et de fermeture (1 = janvier … 12 = décembre), fermeture comprise. Janvier → décembre = toute l'année. */
   moisOuverture: number;
   moisFermeture: number;
-  clientsJourEte: number; // boutique, un jour moyen de juillet
+  clientsJourEte: number; // boutique, un jour moyen d'août (le plus gros mois)
   panierTTC: number;
   loyer: number; // HT par mois
   marchesParSemaine: number; // en saison
@@ -63,14 +63,15 @@ export const REPONSES_PAR_DEFAUT: Reponses = {
 };
 
 /**
- * Fréquentation relative par mois calendaire (janvier = 0), 1 = juillet.
+ * Fréquentation relative par mois calendaire (janvier = 0), 1 = août, le plus gros mois.
+ * Les mois en bord de saison (juin, septembre) sont petits, comme sur le terrain.
  * ⚠️ Valeurs d'exemple, à remplacer par les références métier.
  */
-const SAISON: Record<Zone, number[]> = {
-  'bord-de-mer': [0.08, 0.1, 0.15, 0.3, 0.45, 0.7, 1, 1, 0.45, 0.2, 0.1, 0.12],
-  'centre-ville': [0.15, 0.2, 0.35, 0.5, 0.65, 0.85, 1, 0.95, 0.6, 0.35, 0.2, 0.3],
-  montagne: [0.5, 0.55, 0.35, 0.3, 0.25, 0.6, 1, 0.95, 0.3, 0.15, 0.2, 0.6],
-  campagne: [0.1, 0.15, 0.3, 0.45, 0.6, 0.8, 1, 0.95, 0.5, 0.3, 0.15, 0.2],
+export const SAISON: Record<Zone, number[]> = {
+  'bord-de-mer': [0.03, 0.04, 0.08, 0.15, 0.25, 0.45, 0.8, 1, 0.3, 0.12, 0.05, 0.06],
+  'centre-ville': [0.15, 0.18, 0.3, 0.45, 0.6, 0.8, 0.95, 1, 0.6, 0.35, 0.2, 0.3],
+  montagne: [0.45, 0.5, 0.3, 0.25, 0.2, 0.45, 0.85, 1, 0.3, 0.12, 0.15, 0.55],
+  campagne: [0.08, 0.1, 0.2, 0.35, 0.5, 0.7, 0.9, 1, 0.45, 0.25, 0.12, 0.15],
 };
 
 /** Mois calendaires ouverts (janvier = 0), de l'ouverture à la fermeture comprise, même à cheval sur l'année (novembre → février). */

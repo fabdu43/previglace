@@ -84,22 +84,22 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           <div>
             <span style={{ fontWeight: 600, display: 'block', marginBottom: 6 }}>Quand es-tu ouvert ?</span>
             <div className="row" style={{ gap: 8 }}>
-              <label className="row" style={{ gap: 6 }}>D’ouverture en
+              <label className="row" style={{ gap: 6 }}>Premier mois d’ouverture
                 <select className="liste" aria-label="Mois d’ouverture" value={r.moisOuverture} onChange={(e) => maj('moisOuverture')(Number(e.target.value))}>
                   {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
               </label>
-              <label className="row" style={{ gap: 6 }}>jusqu’à fin
+              <label className="row" style={{ gap: 6 }}>Dernier mois travaillé (inclus)
                 <select className="liste" aria-label="Dernier mois d’ouverture" value={r.moisFermeture} onChange={(e) => maj('moisFermeture')(Number(e.target.value))}>
                   {MOIS_LONGS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
                 </select>
               </label>
             </div>
-            <p className="small mut" style={{ margin: '4px 0 0' }}>Ouvert toute l’année : de janvier jusqu’à fin décembre.</p>
+            <p className="small mut" style={{ margin: '4px 0 0' }}>Si tu fermes le 1er septembre, choisis août comme dernier mois. Ouvert toute l’année : janvier à décembre.</p>
           </div>
           {r.boutique && (
             <>
-              <Nombre titre="Clients par jour en juillet, en boutique" cle="clientsJourEte" valeur={r.clientsJourEte} onChange={maj('clientsJourEte')} format={(v) => `${v.toLocaleString('fr-FR')} clients`} />
+              <Nombre titre="Clients par jour en août (ton plus gros mois), en boutique" cle="clientsJourEte" valeur={r.clientsJourEte} onChange={maj('clientsJourEte')} format={(v) => `${v.toLocaleString('fr-FR')} clients`} />
               <Nombre titre="Panier moyen par client (TTC)" cle="panierTTC" valeur={r.panierTTC} onChange={maj('panierTTC')} format={(v) => v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} />
               <Nombre titre="Loyer mensuel, charges comprises" cle="loyer" valeur={r.loyer} onChange={maj('loyer')} zero="Pas de loyer" />
               <Nombre titre="Travaux d’aménagement" cle="travaux" valeur={r.travaux} onChange={maj('travaux')} zero="Aucun travaux" />

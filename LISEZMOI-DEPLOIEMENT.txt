@@ -1,1 +1,1 @@
-# Branche de déploiement : site compilé depuis main (d3e1374). Ne pas modifier à la main.
+# Branche de déploiement : site compilé depuis main (2661c66). Ne pas modifier à la main.

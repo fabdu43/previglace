@@ -10,7 +10,7 @@
 # node_modules à la racine de l'application.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-npm run build
+DEPLOYMENT_ID="v$(git rev-parse --short HEAD)" npm run build
 rm -rf dist && mkdir -p dist/previglace
 cp -r .next/standalone dist/previglace/serveur
 cp -r db dist/previglace/db

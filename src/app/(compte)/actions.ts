@@ -31,9 +31,15 @@ export async function inscrire(_: EtatFormulaire, f: FormData): Promise<EtatForm
 }
 
 export async function connecter(_: EtatFormulaire, f: FormData): Promise<EtatFormulaire> {
-  const r = await authentifier(texte(f, 'email'), String(f.get('motDePasse') ?? ''), await ipClient());
-  if (!r.ok) return { erreur: r.raison === 'bloque' ? 'Trop d’essais. Attends 15 minutes ou utilise « Mot de passe oublié ».' : 'E-mail ou mot de passe incorrect.' };
-  await ouvrirSession(r.id);
+  try {
+    const r = await authentifier(texte(f, 'email'), String(f.get('motDePasse') ?? ''), await ipClient());
+    if (!r.ok) return { erreur: r.raison === 'bloque' ? 'Trop d’essais. Attends 15 minutes ou utilise « Mot de passe oublié ».' : 'E-mail ou mot de passe incorrect.' };
+    await ouvrirSession(r.id);
+  } catch (e) {
+    // Une panne passagère (base de données) affiche un message au lieu d'une page d'erreur.
+    console.error('Connexion impossible', e);
+    return { erreur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.' };
+  }
   redirect(cheminSur(f.get('suite')));
 }
 

@@ -15,7 +15,35 @@
     }
   ],
   "headers": [],
-  "onMatchHeaders": [],
+  "onMatchHeaders": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "rsc",
+          "value": "1"
+        }
+      ],
+      "headers": [
+        {
+          "key": "x-nextjs-deployment-id",
+          "value": "va7aa358"
+        }
+      ],
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
+    },
+    {
+      "source": "/_next/data/(.*)",
+      "headers": [
+        {
+          "key": "x-nextjs-deployment-id",
+          "value": "va7aa358"
+        }
+      ],
+      "regex": "^/_next/data(?:/(.*))(?:/)?$"
+    }
+  ],
   "rewrites": {
     "beforeFiles": [],
     "afterFiles": [],
@@ -155,5 +183,6 @@
   "rewriteHeaders": {
     "pathHeader": "x-nextjs-rewritten-path",
     "queryHeader": "x-nextjs-rewritten-query"
-  }
+  },
+  "deploymentId": "va7aa358"
 }

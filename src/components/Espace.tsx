@@ -38,7 +38,7 @@ const LIBELLE_SAUVEGARDE: Record<EtatSauvegarde, string> = {
 };
 
 export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }: { enLigne?: { id: string; projet: Projet }; expireLe?: string; formule?: Formule; lienVisio?: string; nomInscription?: string }) {
-  const { projet, setProjet, maj, reinitialiser, sauvegarde } = useProjet(enLigne);
+  const { projet, setProjet, maj, reinitialiser, sauvegarde, erreurs } = useProjet(enLigne);
   const [diagGratuit, setDiagGratuit] = useState<Projet | null>(null);
   useEffect(() => {
     try {
@@ -62,7 +62,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
           <span className="mut small">{projet.nom}</span>
           <span className="spacer" />
           <span className={`small noprint ${sauvegarde === 'erreur' ? '' : 'mut'}`} role="status" style={sauvegarde === 'erreur' ? { color: 'var(--berry)' } : undefined}>
-            {LIBELLE_SAUVEGARDE[sauvegarde]}
+            {sauvegarde === 'erreur' && erreurs.length ? `Non enregistré : ${erreurs[0]}` : LIBELLE_SAUVEGARDE[sauvegarde]}
           </span>
           {enLigne ? (
             <form action={deconnecter} className="noprint"><button type="submit" className="btn sec sm">Me déconnecter</button></form>

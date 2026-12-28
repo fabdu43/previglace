@@ -4,6 +4,8 @@
  * Le coach s'en sert pour poser les bonnes questions et repérer ce qui ne tient pas ; il ne les présente
  * jamais comme des chiffres officiels et rappelle de faire valider fiscalité et social par un expert-comptable.
  */
+import { REPERES } from '@/engine';
+
 export const CONNAISSANCES = `
 ## Saisonnalité
 - Glacier classique : août est le plus gros mois, juillet juste derrière, juin et septembre sont des petits mois, le reste très faible (bord de mer) ou modéré (centre-ville, toute l'année).
@@ -11,7 +13,7 @@ export const CONNAISSANCES = `
 - L'hiver est le point faible : trésorerie, loyer qui continue, remboursements qui tombent. Pistes : fermeture, gaufres, crêpes, boissons chaudes, chocolat, glaces pour restaurants (B2B), bûches à Noël.
 
 ## Ventes
-- Panier moyen boutique : souvent 4,50 à 9 € TTC (cornet 2 boules, pot, sundae plus cher). Vérifier les prix affichés par produit.
+- Panier moyen boutique : souvent ${REPERES.panierBoutiqueMin.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} à ${REPERES.panierBoutiqueMax} € TTC (même repère que les alertes du moteur) (cornet 2 boules, pot, sundae plus cher). Vérifier les prix affichés par produit.
 - Fréquentation : demander un jour moyen d'août, puis un jour moyen pour chaque autre mois ouvert ; challenger avec le passage devant le local, la concurrence, la météo, les horaires.
 - Marchés : 150 à 600 € TTC par marché selon la ville et la météo. Stands en grande surface ou événements : 300 à 1 500 € TTC par jour. Ambulant : très variable, 150 à 600 € par sortie.
 - Capacité de production : la machine et la vitrine doivent tenir le pic d'août (comparer avec les ventes d'un jour d'août).
@@ -50,7 +52,7 @@ export const CONNAISSANCES = `
 - Véhicule (ambulant) : carburant, assurance, entretien.
 
 ## Démarrage
-- Dépôt de garantie : 1 à 3 mois de loyer. Frais de création et d'immatriculation : 300 à 3 000 €. Stock de départ : 2 000 à 5 000 €.
+- Dépôt de garantie : 1 à 3 mois de loyer (le logiciel propose ${REPERES.moisDepotGarantie} mois). Frais de création et d'immatriculation : 300 à 3 000 €. Stock de départ : 2 000 à 5 000 €.
 - Fonds de commerce ou droit au bail : non amortissable (durée d'amortissement 0).
 - Trésorerie de démarrage : au moins 3 mois de charges fixes, plus de quoi passer le premier hiver.
 

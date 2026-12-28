@@ -19,8 +19,8 @@ export interface LigneMateriel {
   etat: 'neuf' | 'occasion';
   /** Prix HT d'un exemplaire. */
   prixUnitaire: number;
-  /** Le client sait qui le répare (SAV ou frigoriste proche). */
-  sav: boolean;
+  /** Le client sait qui le répare (SAV ou frigoriste proche) ; null = pas encore précisé (compté comme sans SAV). */
+  sav: boolean | null;
 }
 
 export const PRODUITS: { v: Produit; l: string }[] = [
@@ -85,7 +85,7 @@ const PRODUCTION: CleMateriel[] = ['machine-italienne', 'pasteurisateur', 'turbi
 export function materielPropose(produits: Produit[], ambulant: boolean): LigneMateriel[] {
   const voulues = new Set<CleMateriel>([...produits.flatMap((p) => PAR_PRODUIT[p] ?? []), 'mobilier', ...(ambulant ? (['vehicule'] as const) : [])]);
   const cles = ORDRE_MATERIEL.filter((c) => voulues.has(c));
-  return cles.map((cle) => ({ cle, nombre: MATERIELS[cle].nombreDefaut, etat: 'neuf', prixUnitaire: MATERIELS[cle].prixDefaut, sav: true }));
+  return cles.map((cle) => ({ cle, nombre: MATERIELS[cle].nombreDefaut, etat: 'neuf', prixUnitaire: MATERIELS[cle].prixDefaut, sav: null }));
 }
 
 export const totalMateriel = (l: LigneMateriel[]) => l.reduce((s, x) => s + x.nombre * x.prixUnitaire, 0);
@@ -119,7 +119,7 @@ export function investissementsMateriel(lignes: LigneMateriel[]): Investissement
               etat: x.etat,
               revisionFaite: x.etat === 'neuf' ? undefined : false,
               ...(def.type === 'machine-italienne' ? { capaciteParHeure: x.etat === 'neuf' ? 240 : 120 } : {}),
-              sav: x.sav ? 'identifie' : 'inconnu',
+              sav: x.sav === true ? 'identifie' : 'inconnu',
             } }
           : {}),
       });
@@ -147,9 +147,14 @@ export function normaliserMateriel(v: unknown): LigneMateriel[] | undefined {
     if (!Number.isFinite(prix) || prix < 0 || prix > 150_000) return undefined;
     if (o.etat !== 'neuf' && o.etat !== 'occasion') return undefined;
     vues.add(o.cle);
-    l.push({ cle: o.cle, nombre, etat: o.etat, prixUnitaire: Math.round(prix), sav: o.sav === true });
+    l.push({ cle: o.cle, nombre, etat: o.etat, prixUnitaire: Math.round(prix), sav: o.sav === true ? true : o.sav === false ? false : null });
   }
   return l;
+}
+
+/** Machines dont le SAV doit être renseigné (pas le mobilier ni le véhicule). */
+export function savARenseigner(l: LigneMateriel[]): LigneMateriel[] {
+  return l.filter((x) => { const t = MATERIELS[x.cle].type; return !!t && t !== 'vehicule' && x.sav === null; });
 }
 
 export function libelleMateriel(l: LigneMateriel[]): string {

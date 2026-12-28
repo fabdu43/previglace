@@ -2,19 +2,21 @@
 import { useState } from 'react';
 import { ListeNombre } from '@/components/ListeNombre';
 import { PRIX_MATERIEL } from '@/lib/listes';
-import { MATERIELS, ORDRE_MATERIEL, totalMateriel, type CleMateriel, type LigneMateriel } from '@/lib/materiel';
+import { MATERIELS, ORDRE_MATERIEL, savARenseigner, totalMateriel, type CleMateriel, type LigneMateriel } from '@/lib/materiel';
 
 const euro = (v: number) => `${v.toLocaleString('fr-FR')} €`;
 
 /** Liste du matériel : cocher, puis pour chaque matériel nombre, neuf ou occasion, prix, SAV. */
 export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]; valider: (l: LigneMateriel[]) => void }) {
   const [lignes, setLignes] = useState<LigneMateriel[]>(initial);
+  const [manque, setManque] = useState(false);
+  const aPreciser = savARenseigner(lignes);
   const coche = (c: CleMateriel) => lignes.some((x) => x.cle === c);
   const maj = (c: CleMateriel, m: Partial<LigneMateriel>) => setLignes((l) => l.map((x) => (x.cle === c ? { ...x, ...m } : x)));
   const basculer = (c: CleMateriel) =>
     setLignes((l) => (coche(c)
       ? l.filter((x) => x.cle !== c)
-      : ORDRE_MATERIEL.flatMap((k) => (k === c ? [{ cle: c, nombre: MATERIELS[c].nombreDefaut, etat: 'neuf' as const, prixUnitaire: MATERIELS[c].prixDefaut, sav: true }] : l.filter((x) => x.cle === k)))));
+      : ORDRE_MATERIEL.flatMap((k) => (k === c ? [{ cle: c, nombre: MATERIELS[c].nombreDefaut, etat: 'neuf' as const, prixUnitaire: MATERIELS[c].prixDefaut, sav: null }] : l.filter((x) => x.cle === k)))));
 
   return (
     <div className="grid" style={{ gap: 10 }}>
@@ -38,7 +40,8 @@ export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]
                 </select>
                 <ListeNombre valeur={x.prixUnitaire} valeurs={PRIX_MATERIEL} onChange={(v) => maj(c, { prixUnitaire: v })} format={(v) => `${euro(v)}${x.nombre > 1 ? ' pièce' : ''}`} max={150_000} />
                 {def.type && def.type !== 'vehicule' && (
-                  <select className="liste" aria-label={`SAV : ${def.libelle}`} value={x.sav ? 'oui' : 'non'} onChange={(e) => maj(c, { sav: e.target.value === 'oui' })} style={{ minWidth: 0 }}>
+                  <select className="liste" aria-label={`SAV : ${def.libelle}`} aria-invalid={manque && x.sav === null} value={x.sav === null ? '' : x.sav ? 'oui' : 'non'} onChange={(e) => maj(c, { sav: e.target.value === '' ? null : e.target.value === 'oui' })} style={{ minWidth: 0, borderColor: manque && x.sav === null ? 'var(--berry)' : undefined }}>
+                    <option value="">SAV : à préciser</option>
                     <option value="oui">Je sais qui le répare</option>
                     <option value="non">Pas encore de SAV</option>
                   </select>
@@ -50,8 +53,13 @@ export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]
       })}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span>Total matériel : <b>{euro(totalMateriel(lignes))}</b> HT</span>
-        <button type="button" className="btn" onClick={() => valider(lignes)}>Valider mon matériel</button>
+        <button type="button" className="btn" onClick={() => { if (aPreciser.length) setManque(true); else valider(lignes); }}>Valider mon matériel</button>
       </div>
+      {manque && aPreciser.length > 0 && (
+        <p className="small" role="alert" style={{ color: 'var(--berry)', margin: 0 }}>
+          Dis pour chaque machine si tu sais qui la répare : {aPreciser.map((x) => MATERIELS[x.cle].libelle.toLowerCase()).join(', ')}.
+        </p>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
-import { calculer, controlesBanquier, type InterviewProjet, type Projet } from '@/engine';
-import { empreinte, lireReponses, libelleValeur, QUESTIONS, questionParId, repondre } from '@/lib/entretien';
+import { calculer, controlesBanquier, tresoreriePlusBasse, verdict, type InterviewProjet, type Projet } from '@/engine';
+import { empreinte, lireReponses, libelleValeur, QUESTIONS, questionParId, questionsActives, repondre } from '@/lib/entretien';
 import { eur } from '@/lib/format';
 import { appliquerComplements, fusionnerComplements, normaliserComplements, type Complements } from './complements';
 
@@ -23,6 +23,36 @@ export const BLOCS_INTERVIEW = [
   { id: 'statut', titre: 'Ton statut, la TVA et les années 2 et 3' },
 ] as const;
 const IDS_BLOCS = BLOCS_INTERVIEW.map((b) => b.id) as string[];
+
+/** Questions du questionnaire rapide qui couvrent chaque bloc de l'interview. */
+const QUESTIONS_DU_BLOC: Record<string, string[]> = {
+  porteur: ['prenom', 'experience', 'parcours'],
+  concept: ['modes', 'concept', 'panierTTC', 'produits'],
+  marche: ['ville', 'zone', 'moisOuverture', 'moisFermeture', 'concurrence', 'commercial'],
+  ventes: ['clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte'],
+  matiere: [],
+  materiel: ['materiel', 'travaux'],
+  personnel: ['saisonniersEte', 'remuneration'],
+  charges: ['loyer'],
+  demarrage: [],
+  financement: ['apport', 'pretHonneur'],
+  statut: ['statut', 'optionIS', 'tva'],
+};
+
+/** Avancement de chaque bloc : marqué par le coach, ou déjà couvert par les réponses du questionnaire. */
+export function etatBlocs(projet: Projet): Record<string, 'fait' | 'en-cours' | ''> {
+  const iv = lireInterview(projet);
+  const faites = new Set(projet.entretien?.faites ?? []);
+  const actives = new Set(questionsActives(lireReponses(projet)).map((q) => q.id as string));
+  const out: Record<string, 'fait' | 'en-cours' | ''> = {};
+  for (const b of BLOCS_INTERVIEW) {
+    const qs = QUESTIONS_DU_BLOC[b.id].filter((q) => actives.has(q));
+    const repondues = qs.filter((q) => faites.has(q)).length;
+    out[b.id] = iv.blocs[b.id] === 'fait' || (qs.length > 0 && repondues === qs.length) ? 'fait'
+      : iv.blocs[b.id] === 'en-cours' || repondues > 0 ? 'en-cours' : '';
+  }
+  return out;
+}
 
 const SECTIONS = ['porteur', 'projet', 'marche', 'commercial', 'moyens', 'juridique'];
 
@@ -207,11 +237,13 @@ export function executerOutil(projet: Projet, nom: string, entree: unknown): { p
 export function resumeCourt(projet: Projet): string {
   const r = calculer(projet);
   const a = r.annees[0];
-  const tresoMin = Math.min(...r.mois.slice(0, 12).map((m) => m.tresorerieFin));
-  const alertes = controlesBanquier(projet, r).filter((x) => x.gravite !== 'ok');
+  const bas = tresoreriePlusBasse(r);
+  const toutes = controlesBanquier(projet, r);
+  const alertes = toutes.filter((x) => x.gravite !== 'ok');
   return [
+    `Statut : ${r.fiscal.libelle} (${r.fiscal.regime === 'micro' ? 'micro, pas d’IS' : r.fiscal.regime === 'ir' ? 'IR, pas d’IS' : 'IS'}), TVA ${r.fiscal.tva}. Verdict : ${verdict(r, toutes).titre}.`,
     `Moteur : besoin total ${eur(r.plan.totalBesoins)}. Prêts : ${r.prets.map((p) => `${p.libelle} ${eur(p.montant)} (mensualité ${eur(p.mensualite)})`).join(', ') || 'aucun'}.`,
-    `Année 1 : CA HT ${eur(a.ca)}, marge brute ${eur(a.margeBrute)}, EBE ${eur(a.ebe)}, résultat net ${eur(a.resultatNet)}, CAF ${eur(a.caf)}, annuités ${eur(a.annuitesEmprunts)}. Trésorerie au plus bas ${eur(tresoMin)}.`,
+    `Année 1 : CA HT ${eur(a.ca)}, marge brute ${eur(a.margeBrute)}, EBE ${eur(a.ebe)}, résultat ${eur(a.resultatNet)}, CAF ${eur(a.caf)}${a.prelevements ? `, CAF après prélèvements du dirigeant ${eur(a.cafDisponible)}` : ''}, annuités ${eur(a.annuitesEmprunts)}. Trésorerie au plus bas ${eur(bas.montant)} ${bas.moment} (solde de départ compris).`,
     `Années 2 et 3 : CA ${r.annees.slice(1).map((x) => eur(x.ca)).join(' puis ')}, résultat ${r.annees.slice(1).map((x) => eur(x.resultatNet)).join(' puis ')}.`,
     alertes.length ? `Alertes banquier : ${alertes.map((x) => `[${x.gravite}] ${x.titre}`).join(' ; ')}.` : 'Aucune alerte du banquier.',
   ].join('\n');
@@ -236,7 +268,8 @@ export function memoirePourIA(projet: Projet, nomInscription?: string): string {
   if (!n) l.push('- aucune (valeurs par défaut du moteur)');
   l.push(`Chiffres précisés pendant l'interview : ${Object.keys(iv.complements).length ? JSON.stringify(iv.complements) : 'aucun'}.`);
   l.push('Avancement des blocs :');
-  for (const b of BLOCS_INTERVIEW) l.push(`- ${b.id} (${b.titre}) : ${iv.blocs[b.id] ?? 'pas commencé'}${iv.notes[b.id] ? `. Note : ${iv.notes[b.id]}` : ''}`);
+  const etats = etatBlocs(projet);
+  for (const b of BLOCS_INTERVIEW) l.push(`- ${b.id} (${b.titre}) : ${iv.blocs[b.id] ?? (etats[b.id] === 'fait' ? 'couvert par le questionnaire (à confirmer, pas à reposer)' : etats[b.id] === 'en-cours' ? 'en partie couvert par le questionnaire' : 'pas commencé')}${iv.notes[b.id] ? `. Note : ${iv.notes[b.id]}` : ''}`);
   const ouvertes = iv.questions.filter((q) => q.statut !== 'repondue');
   l.push(`Questions en attente : ${ouvertes.length ? ouvertes.map((q) => `[${q.statut}] ${q.id} (${q.bloc}) : ${q.texte}`).join(' | ') : 'aucune'}.`);
   const repondues = iv.questions.filter((q) => q.statut === 'repondue');

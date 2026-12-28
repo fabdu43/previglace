@@ -1,18 +1,11 @@
 'use client';
-import { actionsRetenues, pretPourLaBanque, type Alerte, type DiagnosticCoach, type Projet, type ResultatPrevisionnel } from '@/engine';
+import { useState } from 'react';
+import { actionsRetenues, pretPourLaBanque, tresoreriePlusBasse, type Alerte, type DiagnosticCoach, type Projet, type ResultatPrevisionnel } from '@/engine';
+import { SECTIONS_BP, sectionsVides, texteSection } from '@/lib/dossier';
 import { eur, keur, pct } from '@/lib/format';
 import { Graphique, ListeAlertes, TableauBilan, TableauCR, TableauPlan, TableauTresorerie } from './Previsionnel';
 
 type Maj = (fn: (p: Projet) => void) => void;
-
-export const SECTIONS_BP: { id: string; titre: string; aide: string }[] = [
-  { id: 'porteur', titre: 'Le porteur de projet', aide: 'Ton parcours, ton expérience en glacier ou en commerce, ta formation, ta motivation.' },
-  { id: 'projet', titre: 'Le projet', aide: 'Ton concept, tes produits, ta gamme, ton positionnement prix, tes horaires.' },
-  { id: 'marche', titre: 'Le marché et la concurrence', aide: 'Ta zone, ta clientèle, les glaciers concurrents, les flux de passage.' },
-  { id: 'commercial', titre: 'Stratégie commerciale et communication', aide: 'Comment tu fais venir les clients et comment tu les fais revenir.' },
-  { id: 'moyens', titre: 'Moyens : local, équipements, fournisseurs, équipe', aide: 'Le local, le matériel retenu, tes fournisseurs, ton équipe et les saisonniers.' },
-  { id: 'juridique', titre: 'Structure juridique, fiscale et sociale', aide: 'Statut retenu (SAS, SARL…), régime fiscal, ton statut social.' },
-];
 
 const PIECES = [
   'Pièce d’identité et justificatif de domicile',
@@ -26,24 +19,41 @@ const PIECES = [
   'Relevés bancaires récents',
 ];
 
-function risques(projet: Projet, alertes: Alerte[], d: DiagnosticCoach): [string, string][] {
-  const out: [string, string][] = alertes.filter((a) => a.gravite !== 'ok').map((a) => [a.titre, a.detail]);
-  const actions = actionsRetenues(projet);
-  out.push([
-    'Creux d’hiver',
-    actions.length
-      ? `Activités prévues pour lisser la saisonnalité : ${actions.map((a) => a.nom.toLowerCase()).join(', ')}. Trésorerie de fin d’année 1 portée de ${eur(d.tresorerieFinSansActions)} à ${eur(d.tresorerieFinAvecActions)}.`
-      : d.periode
-        ? `${d.explication} Aucune activité d’hiver n’est encore prévue.`
-        : 'La trésorerie ne baisse sur aucun mois de l’année 1.',
-  ]);
+interface Risque { code: string; titre: string; constat: string; solutionAuto?: string }
+
+/** Les risques vus par le banquier : constat neutre, et la solution retenue par le porteur. */
+export function risques(projet: Projet, alertes: Alerte[], d: DiagnosticCoach): Risque[] {
+  const out: Risque[] = alertes.filter((a) => a.gravite !== 'ok').map((a) => ({ code: a.code, titre: a.titre, constat: a.banquier }));
+  if (d.periode) {
+    const actions = actionsRetenues(projet);
+    out.push({
+      code: 'creux-hiver',
+      titre: 'Saisonnalité et creux d’hiver',
+      constat: d.explicationBanquier,
+      solutionAuto: actions.length
+        ? `Activités prévues pour lisser la saisonnalité : ${actions.map((a) => a.nom.toLowerCase()).join(', ')}. Trésorerie de fin d’année 1 portée de ${eur(d.tresorerieFinSansActions)} à ${eur(d.tresorerieFinAvecActions)}.`
+        : undefined,
+    });
+  }
   return out;
+}
+
+const cleSolution = (code: string) => `solution:${code}`;
+
+export function risquesSansSolution(projet: Projet, alertes: Alerte[], d: DiagnosticCoach): Risque[] {
+  return risques(projet, alertes, d).filter((x) => !x.solutionAuto && !(projet.textes?.[cleSolution(x.code)] ?? '').trim());
 }
 
 export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: Maj; r: ResultatPrevisionnel; alertes: Alerte[]; d: DiagnosticCoach }) {
   const a1 = r.annees[0];
   const pret = r.prets.find((p) => p.libelle.toLowerCase().includes('bancaire'));
-  const min = Math.min(...r.mois.slice(0, 12).map((m) => m.tresorerieFin));
+  const bas = tresoreriePlusBasse(r);
+  const vides = sectionsVides(projet, r);
+  const sansSolution = risquesSansSolution(projet, alertes, d);
+  const incomplet = vides.length > 0 || sansSolution.length > 0;
+  const [avertir, setAvertir] = useState(false);
+  const imprimer = () => { if (incomplet) setAvertir(true); else window.print(); };
+  const majTexte = (id: string, v: string) => maj((p) => { p.textes = { ...(p.textes ?? {}), [id]: v }; });
   const modes = projet.pointsDeVente.filter((p) => p.actif).map((p) => p.nom.toLowerCase());
   const textes = projet.textes ?? {};
   const pieces = new Set((textes.pieces ?? '').split('|').filter(Boolean));
@@ -56,9 +66,34 @@ export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: M
         <div className="row">
           <h2 style={{ margin: 0 }}>Prêt pour la banque ?</h2>
           <span className="spacer" />
-          <button className="btn" type="button" onClick={() => window.print()}>Imprimer ou enregistrer en PDF</button>
+          <button className="btn" type="button" onClick={imprimer}>Imprimer ou enregistrer en PDF</button>
         </div>
-        <p className={pret_ok ? '' : 'mut'}>{pret_ok ? 'Aucun point bloquant : ton dossier peut partir.' : 'Corrige d’abord les points bloquants ci-dessous, le banquier les verra.'}</p>
+        {avertir && incomplet && (
+          <div className="al attention" role="alert" style={{ marginTop: 12 }}>
+            <span className="pastille" aria-hidden />
+            <div>
+              <b>Ton dossier n’est pas complet</b>
+              <span className="small">{[vides.length ? `${vides.length} partie${vides.length > 1 ? 's' : ''} vide${vides.length > 1 ? 's' : ''}` : '', sansSolution.length ? `${sansSolution.length} risque${sansSolution.length > 1 ? 's' : ''} sans solution retenue` : ''].filter(Boolean).join(' et ')} : le banquier verra « À compléter ».</span>
+              <div className="row" style={{ marginTop: 8, gap: 8 }}>
+                <button className="btn sm" type="button" onClick={() => setAvertir(false)}>Je complète d’abord</button>
+                <button className="btn sec sm" type="button" onClick={() => { setAvertir(false); window.print(); }}>Imprimer quand même</button>
+              </div>
+            </div>
+          </div>
+        )}
+        <p className={pret_ok && !incomplet ? '' : 'mut'}>{pret_ok ? (incomplet ? 'Aucun point bloquant, mais il reste des parties à compléter.' : 'Aucun point bloquant et rien à compléter : ton dossier peut partir.') : 'Corrige d’abord les points bloquants ci-dessous, le banquier les verra.'}</p>
+        {vides.length > 0 && (
+          <div className="al attention">
+            <span className="pastille" aria-hidden />
+            <div><b>Parties vides</b><span className="small">{vides.map((v, i) => <span key={v.id}>{i ? ', ' : ''}<a href={`#bp-${v.id}`}>{v.titre}</a></span>)}</span></div>
+          </div>
+        )}
+        {sansSolution.length > 0 && (
+          <div className="al attention">
+            <span className="pastille" aria-hidden />
+            <div><b>Risques sans solution retenue</b><span className="small">Écris pour chacun ce que tu as prévu : {sansSolution.map((v, i) => <span key={v.code}>{i ? ', ' : ''}<a href={`#risque-${v.code.replace(/[^a-z0-9-]/gi, '-')}`}>{v.titre}</a></span>)}.</span></div>
+          </div>
+        )}
         <ListeAlertes alertes={alertes.filter((a) => a.gravite !== 'ok')} />
       </div>
 
@@ -77,23 +112,33 @@ export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: M
       </section>
 
       <section>
-        <h2>Synthèse : les cinq réponses que cherche ton banquier</h2>
+        <h2>Synthèse : les cinq questions clés du financement</h2>
         {[
           ['Quel est le projet ?', textes.projet?.split('\n')[0] || `${projet.nom}, à ${projet.ville} : ${modes.join(', ')}.`],
           ['Pourquoi peut-il marcher ?', textes.marche?.split('\n')[0] || 'À compléter dans la partie « Le marché et la concurrence ».'],
-          ['Comment gagnera-t-il de l’argent ?', `Marge brute de ${pct(a1.margeBrute / Math.max(1, a1.ca))}, résultat net de ${eur(a1.resultatNet)} en année 1 (scénario ${scen}). Trésorerie au plus bas : ${eur(min)}.`],
+          ['Comment gagnera-t-il de l’argent ?', `Marge brute de ${pct(a1.margeBrute / Math.max(1, a1.ca))}, ${r.fiscal.regime === 'is' ? 'résultat net' : 'résultat avant impôt sur le revenu'} de ${eur(a1.resultatNet)} en année 1 (scénario ${scen}). Trésorerie au plus bas : ${eur(bas.montant)} ${bas.moment}.`],
           ['Combien faut-il, et pour quoi faire ?', `${eur(r.plan.totalBesoins)}, dont ${eur(r.plan.emplois[0].montant)} d’investissements. Apport ${eur(projet.financement.apport)}${pret ? `, prêt bancaire demandé ${eur(pret.montant)} sur ${Math.round(pret.dureeMois / 12)} ans` : ''}.`],
           ['Pourquoi le porteur est-il capable ?', textes.porteur?.split('\n')[0] || `Apport personnel de ${pct(projet.financement.apport / Math.max(1, r.plan.totalBesoins))}. Parcours à compléter dans « Le porteur de projet ».`],
         ].map(([q, a]) => <div key={q} className="q"><b>{q}</b><span>{a}</span></div>)}
       </section>
 
-      {SECTIONS_BP.map((s) => (
-        <section key={s.id}>
-          <h2>{s.titre}</h2>
-          <textarea className="noprint" rows={5} placeholder={s.aide} value={textes[s.id] ?? ''} onChange={(e) => maj((p) => { p.textes = { ...(p.textes ?? {}), [s.id]: e.target.value }; })} />
-          <div className="print-only" style={{ whiteSpace: 'pre-wrap' }}>{textes[s.id] || <span className="mut">À compléter.</span>}</div>
-        </section>
-      ))}
+      {SECTIONS_BP.map((s) => {
+        const t = texteSection(projet, r, s.id);
+        return (
+          <section key={s.id} id={`bp-${s.id}`}>
+            <h2>{s.titre}</h2>
+            <textarea className="noprint" rows={5} placeholder={s.aide} value={t} onChange={(e) => majTexte(s.id, e.target.value)} />
+            {textes[s.id] === undefined && t && <p className="small mut noprint">Prérempli avec tes chiffres : tu peux le compléter.</p>}
+            <div className="print-only" style={{ whiteSpace: 'pre-wrap' }}>{t || <span className="mut">À compléter.</span>}</div>
+            {s.id === 'juridique' && (
+              <div style={{ marginTop: 8 }}>
+                <b className="small">Hypothèses retenues dans les calculs</b>
+                {r.fiscal.hypotheses.map((h) => <p key={h} className="small" style={{ margin: '4px 0' }}>{h}</p>)}
+              </div>
+            )}
+          </section>
+        );
+      })}
 
       <section>
         <h2>Dossier financier</h2>
@@ -111,7 +156,25 @@ export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: M
 
       <section>
         <h2>Risques identifiés et solutions retenues</h2>
-        {risques(projet, alertes, d).map(([t, x]) => <div key={t} className="q"><b>{t}</b><span>{x}</span></div>)}
+        {risques(projet, alertes, d).map((x) => {
+          const cle = cleSolution(x.code);
+          const sol = x.solutionAuto ?? textes[cle] ?? '';
+          return (
+            <div key={x.code} id={`risque-${x.code.replace(/[^a-z0-9-]/gi, '-')}`} className="q">
+              <b>{x.titre}</b>
+              <span>{x.constat}</span>
+              {x.solutionAuto ? <span><b>Solution retenue : </b>{x.solutionAuto}</span> : (
+                <>
+                  <label className="noprint small" style={{ display: 'block', marginTop: 6 }}>
+                    Solution retenue (écrite pour le banquier, par exemple « Une révision complète sera faite avant l’ouverture par … »)
+                    <textarea rows={2} value={sol} onChange={(e) => majTexte(cle, e.target.value)} />
+                  </label>
+                  <span className="print-only"><b>Solution retenue : </b>{sol || 'À compléter.'}</span>
+                </>
+              )}
+            </div>
+          );
+        })}
       </section>
 
       <section>

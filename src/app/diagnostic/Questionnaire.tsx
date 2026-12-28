@@ -3,7 +3,7 @@ import { projetDiagnosticAvecEntretien } from '@/lib/entretien';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Graphique } from '@/components/Previsionnel';
-import { calculer, MOIS_LONGS } from '@/engine';
+import { calculer, MOIS_LONGS, tresoreriePlusBasse } from '@/engine';
 import { lancerDiagnostic, REPONSES_PAR_DEFAUT, type Reponses, type Zone } from '@/lib/diagnostic';
 import { keur } from '@/lib/format';
 import { LISTES } from '@/lib/listes';
@@ -165,7 +165,7 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
               <Graphique projet={res.projet} r={calc} />
               <p className="small mut">
                 {res.tresorerieMin < 0
-                  ? `Ta trésorerie passe dans le rouge (au plus bas en ${MOIS_LONGS[calc.mois[calc.mois.slice(0, 12).findIndex((m) => m.tresorerieFin === res.tresorerieMin)].calendaire]}). Les solutions pour passer ces mois sont dans ton espace.`
+                  ? `Ta trésorerie passe dans le rouge (au plus bas ${tresoreriePlusBasse(calc).moment}). Les solutions pour passer ces mois sont dans ton espace.`
                   : 'Les mois où la barre baisse sont ceux où ton projet perd de l’argent. Les solutions pour les passer sont dans ton espace.'}
               </p>
             </div>

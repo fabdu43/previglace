@@ -120,7 +120,20 @@ export interface Personnel {
   remunerationDirigeant: number;
 }
 
+/** Statut juridique envisagé (mêmes valeurs que la question « statut » de l'entretien). */
+export type StatutJuridique = 'micro' | 'ei' | 'sarl' | 'sas' | 'nsp';
+
+export interface Fiscal {
+  statut: StatutJuridique;
+  /** Entreprise individuelle ayant opté pour l'impôt sur les sociétés. */
+  optionIS?: boolean;
+  /** Régime de TVA. Par défaut : franchise en micro-entreprise, assujetti sinon. */
+  tva?: 'assujetti' | 'franchise';
+}
+
 export interface Projet {
+  /** Statut, impôt et TVA. Absent = « je ne sais pas encore » (société à l'IS, assujettie à la TVA). */
+  fiscal?: Fiscal;
   nom: string;
   porteur: string;
   ville: string;
@@ -184,5 +197,8 @@ export interface Alerte {
   code: string;
   gravite: Gravite;
   titre: string;
+  /** Pour le client : tutoiement, conseil. */
   detail: string;
+  /** Pour le dossier du banquier : ton professionnel, sans tutoiement ni consigne. */
+  banquier: string;
 }

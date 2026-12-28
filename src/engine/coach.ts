@@ -29,6 +29,8 @@ export interface DiagnosticCoach {
   pireMois: number;
   periode: PeriodeDifficile | null;
   explication: string;
+  /** La même chose pour le dossier du banquier, sans tutoiement. */
+  explicationBanquier: string;
   propositions: PropositionCoach[];
   /** Trésorerie de fin d'année 1 sans puis avec les actions retenues. */
   tresorerieFinSansActions: number;
@@ -61,6 +63,7 @@ export function diagnostic(projet: Projet, r: ResultatPrevisionnel = calculer(pr
   const periode = periodeLaPlusDifficile(sans.mois.slice(0, 12).map((m) => m.flux), cal);
 
   let explication: string;
+  let explicationBanquier = 'La trésorerie ne baisse sur aucun mois de l’année 1.';
   if (!periode) {
     explication = 'Aucun mois ne fait baisser ta trésorerie sur l’année 1.';
   } else {
@@ -70,6 +73,8 @@ export function diagnostic(projet: Projet, r: ResultatPrevisionnel = calculer(pr
       : 'le chiffre ne couvre plus tes charges fixes';
     explication = `Attention, ${periode.libelle} ça va être chaud : ta trésorerie fond de ${eur(-periode.perte)} sur la période. Le pire mois est ${MOIS_LONGS[pm.calendaire]} (${eur(flux[pireMois])}) : ${pourquoi}.`;
     if (projet.etePourri) explication += ' Avec un été pourri, la saison ne constitue plus la réserve de l’hiver.';
+    const pourquoiB = pm.ca < 1000 ? 'point de vente fermé, charges fixes et remboursements maintenus' : 'chiffre d’affaires inférieur aux charges fixes';
+    explicationBanquier = `Activité saisonnière : la trésorerie baisse ${periode.libelle} (−${eur(-periode.perte)} sur la période). Mois le plus faible : ${MOIS_LONGS[pm.calendaire]} (${eur(flux[pireMois])}), ${pourquoiB}.`;
   }
 
   const coef = COEF_SCENARIO[projet.scenario];
@@ -91,6 +96,7 @@ export function diagnostic(projet: Projet, r: ResultatPrevisionnel = calculer(pr
     pireMois,
     periode,
     explication,
+    explicationBanquier,
     propositions,
     tresorerieFinSansActions: sans.mois[11].tresorerieFin,
     tresorerieFinAvecActions: r.mois[11].tresorerieFin,

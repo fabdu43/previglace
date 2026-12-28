@@ -18,6 +18,34 @@ export const ETE_POURRI = { moisCalendaires: [5, 6, 7], coef: 0.7 };
 /** Impôt sur les sociétés (PME) : taux réduit jusqu'au plafond, puis taux normal. */
 export const IS = { tauxReduit: 0.15, plafondTauxReduit: 42_500, tauxNormal: 0.25 };
 
+/**
+ * Règles fiscales et sociales utilisées par le moteur (à faire valider par un expert-comptable).
+ * Sources : service-public.gouv.fr (franchise en base de TVA F21746 et cotisations du micro-entrepreneur F36232,
+ * vérifiées le 01/01/2026 ; impôt sur les sociétés F23575, vérifiée le 17/02/2026), plafonds micro 2026-2028
+ * de la loi n° 2026-103 du 19/02/2026 de finances pour 2026, taux des cotisations des artisans et commerçants
+ * 2026 publiés par Bpifrance Création.
+ */
+export const FISCAL = {
+  /** Plafond de CA du régime micro, vente de marchandises et denrées à consommer sur place (2026-2028). */
+  plafondMicroVente: 203_100,
+  /** Franchise en base de TVA, activité commerciale : seuil de base et seuil majoré (2026). */
+  franchiseTvaBase: 85_000,
+  franchiseTvaMajore: 93_500,
+  /** Cotisations du micro-entrepreneur, vente de marchandises : 12,3 % du CA + 0,1 % de formation professionnelle. */
+  tauxMicroVente: 0.123 + 0.001,
+  /**
+   * Cotisations d'un travailleur non salarié au réel, en part de son revenu : ESTIMATION (les taux Urssaf 2026
+   * additionnés, retraite, CSG-CRDS, maladie, invalidité, allocations familiales, donnent environ 40 à 45 %).
+   */
+  tauxTnsSurRevenu: 0.42,
+  /** TVA payée sur les achats de matière (denrées), les autres charges et les investissements. */
+  tvaMatiere: 0.055,
+  tvaCharges: 0.2,
+  tvaInvestissements: 0.2,
+  /** Mois (0 = premier mois) où la TVA avancée sur les investissements est remboursée (demande de remboursement). */
+  moisRemboursementTvaInvest: 3,
+};
+
 /** Seuils utilisés par les contrôles « regard du banquier ». */
 export const SEUILS = {
   apportCible: 0.3,
@@ -28,6 +56,18 @@ export const SEUILS = {
   margeBruteMin: 0.6,
   couvertureAnnuitesMin: 1.2,
   dureeMaxPretMateriel: 84,
+  /** Masse salariale (salariés + dirigeant) au-delà de laquelle le banquier tique. */
+  masseSalarialeAttention: 0.35,
+  /** Point mort au-delà duquel la marge de sécurité est trop faible (part du CA prévu). */
+  pointMortAttention: 0.9,
+};
+
+/** Repères partagés par le moteur et le coach (⚠️ provisoires, à remplacer par ceux de PréviGlace). */
+export const REPERES = {
+  panierBoutiqueMin: 4.5,
+  panierBoutiqueMax: 9,
+  /** Dépôt de garantie proposé, en mois de loyer (le métier constate 1 à 3 mois). */
+  moisDepotGarantie: 2,
 };
 
 /** Prix du neuf HT et durée de vie, par type d'équipement. */

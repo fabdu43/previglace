@@ -1,5 +1,5 @@
 'use client';
-import { type Alerte, type CompteResultat, type Projet, type ResultatPrevisionnel, MOIS_LONGS } from '@/engine';
+import { type Alerte, type CompteResultat, type Projet, type ResultatPrevisionnel, tresoreriePlusBasse, verdict } from '@/engine';
 import { eur, keur, pct } from '@/lib/format';
 
 type Maj = (fn: (p: Projet) => void) => void;
@@ -78,28 +78,44 @@ export function Graphique({ projet, r }: { projet: Projet; r: ResultatPrevisionn
   );
 }
 
-const LIGNES_CR: [string, keyof CompteResultat, boolean?][] = [
-  ['Chiffre d’affaires HT', 'ca'],
-  ['Achats matière et emballages', 'matiere'],
-  ['Marge brute', 'margeBrute', true],
-  ['Charges externes (emplacements compris)', 'chargesExternes'],
-  ['Salaires et rémunération du dirigeant', 'personnel'],
-  ['Frais d’établissement', 'fraisEtablissement'],
-  ['Excédent brut d’exploitation', 'ebe', true],
-  ['Amortissements', 'amortissements'],
-  ['Intérêts d’emprunt', 'interets'],
-  ['Impôt sur les sociétés', 'impot'],
-  ['Résultat net', 'resultatNet', true],
-  ['Capacité d’autofinancement', 'caf'],
-  ['Annuités d’emprunt (capital + intérêts)', 'annuitesEmprunts'],
-];
+function lignesCR(r: ResultatPrevisionnel): [string, keyof CompteResultat, boolean?][] {
+  const reg = r.fiscal.regime;
+  const franchise = r.fiscal.tva === 'franchise';
+  const L: [string, keyof CompteResultat, boolean?][] = [
+    [franchise ? 'Chiffre d’affaires (franchise de TVA)' : 'Chiffre d’affaires HT', 'ca'],
+    ['Achats matière et emballages', 'matiere'],
+    ['Marge brute', 'margeBrute', true],
+    ['Charges externes (emplacements compris)', 'chargesExternes'],
+    ['Salaires des employés, charges comprises', 'salaries'],
+  ];
+  if (reg === 'is') L.push(['Rémunération du dirigeant, charges comprises', 'remunerationDirigeant']);
+  else L.push([reg === 'micro' ? 'Cotisations sociales de la micro-entreprise' : 'Cotisations sociales du dirigeant (estimation)', 'cotisationsDirigeant']);
+  L.push(
+    ['Frais d’établissement', 'fraisEtablissement'],
+    ['Excédent brut d’exploitation', 'ebe', true],
+    ['Amortissements', 'amortissements'],
+    ['Intérêts d’emprunt', 'interets'],
+  );
+  if (reg === 'is') {
+    L.push(['Impôt sur les sociétés', 'impot'], ['Résultat net', 'resultatNet', true], ['Capacité d’autofinancement', 'caf']);
+  } else {
+    L.push(
+      ['Résultat (avant impôt sur le revenu personnel)', 'resultatNet', true],
+      ['Capacité d’autofinancement', 'caf'],
+      ['Prélèvements personnels du dirigeant', 'prelevements'],
+      ['CAF après prélèvements', 'cafDisponible', true],
+    );
+  }
+  L.push(['Annuités d’emprunt (capital + intérêts)', 'annuitesEmprunts']);
+  return L;
+}
 
 export function TableauCR({ r }: { r: ResultatPrevisionnel }) {
   return (
     <table className="t">
       <thead><tr><th /><th>Année 1</th><th>Année 2</th><th>Année 3</th></tr></thead>
       <tbody>
-        {LIGNES_CR.map(([l, k, tot]) => (
+        {lignesCR(r).map(([l, k, tot]) => (
           <tr key={k} className={tot ? 'tot' : ''}>
             <td>{l}</td>
             {r.annees.map((a) => <td key={a.annee} className={(a[k] as number) < 0 ? 'neg' : ''}>{eur(a[k] as number)}</td>)}
@@ -126,25 +142,33 @@ export function TableauPlan({ r }: { r: ResultatPrevisionnel }) {
 
 export function TableauTresorerie({ r }: { r: ResultatPrevisionnel }) {
   const m = r.mois.slice(0, 12);
-  const lignes: [string, (x: (typeof m)[number]) => number][] = [
-    ['CA HT', (x) => x.ca],
+  const reg = r.fiscal.regime;
+  const assujetti = r.fiscal.tva === 'assujetti';
+  type L = [string, (x: (typeof m)[number]) => number];
+  const lignes: L[] = [
+    [assujetti ? 'Ventes HT' : 'Ventes encaissées', (x) => x.ca],
+    ...(assujetti ? [['TVA encaissée sur les ventes', (x) => x.tvaCollectee] as L] : []),
     ['Matière', (x) => -x.matiere],
     ['Charges externes', (x) => -x.chargesExternes],
+    ...(assujetti ? [['TVA payée sur les achats et charges', (x) => -x.tvaDeductible] as L] : []),
     ['Salaires', (x) => -x.personnel],
-    ['Rémunération dirigeant', (x) => -x.dirigeant],
+    [reg === 'is' ? 'Rémunération dirigeant' : 'Prélèvements du dirigeant', (x) => -x.dirigeant],
+    ...(reg !== 'is' ? [['Cotisations sociales du dirigeant', (x) => -x.cotisationsDirigeant] as L] : []),
+    ...(assujetti ? [['TVA reversée à l’État', (x) => -x.tvaVersee] as L, ['Remboursement de TVA', (x) => x.tvaRemboursee] as L] : []),
+    ...(reg === 'is' ? [['Impôt sur les sociétés', (x) => -x.isPaye] as L] : []),
     ['Emprunts (capital + intérêts)', (x) => -(x.interets + x.remboursementCapital)],
-    ['Variation du mois', (x) => x.flux],
-    ['Trésorerie fin de mois', (x) => x.tresorerieFin],
   ];
+  const visibles = lignes.filter(([, f]) => m.some((x) => Math.abs(f(x)) >= 1));
+  visibles.push(['Variation du mois', (x) => x.flux], ['Trésorerie fin de mois', (x) => x.tresorerieFin]);
   return (
     <table className="t">
       <thead><tr><th /><th>Départ</th>{m.map((x) => <th key={x.index}>{x.libelle}</th>)}</tr></thead>
       <tbody>
-        {lignes.map(([l, f], k) => (
-          <tr key={l} className={k >= lignes.length - 2 ? 'tot' : ''}>
+        {visibles.map(([l, f], k) => (
+          <tr key={l} className={k >= visibles.length - 2 ? 'tot' : ''}>
             <td>{l}</td>
-            <td>{k === lignes.length - 1 ? keur(r.plan.tresorerieInitiale) : ''}</td>
-            {m.map((x) => <td key={x.index} className={f(x) < 0 && k >= lignes.length - 2 ? 'neg' : ''}>{keur(f(x))}</td>)}
+            <td>{k === visibles.length - 1 ? keur(r.plan.tresorerieInitiale) : ''}</td>
+            {m.map((x) => <td key={x.index} className={f(x) < 0 && k >= visibles.length - 2 ? 'neg' : ''}>{keur(f(x))}</td>)}
           </tr>
         ))}
       </tbody>
@@ -153,36 +177,37 @@ export function TableauTresorerie({ r }: { r: ResultatPrevisionnel }) {
 }
 
 export function TableauBilan({ r }: { r: ResultatPrevisionnel }) {
-  const L: [string, (b: ResultatPrevisionnel['bilans'][number]) => number, boolean?][] = [
+  type B = ResultatPrevisionnel['bilans'][number];
+  const L: [string, (b: B) => number, boolean?][] = [
     ['Immobilisations nettes', (b) => b.immobilisationsNettes],
     ['Dépôts de garantie', (b) => b.depotsGarantie],
     ['Stock', (b) => b.stock],
+    ['TVA à récupérer', (b) => b.creanceTva],
     ['Trésorerie', (b) => b.tresorerie],
     ['Total actif', (b) => b.totalActif, true],
     ['Capitaux propres', (b) => b.capitauxPropres],
     ['Emprunts restant dus', (b) => b.dettesFinancieres],
-    ['Impôt à payer', (b) => b.detteFiscale],
+    ['Impôt sur les sociétés à payer', (b) => b.detteFiscale],
+    ['TVA due à l’État', (b) => b.detteTva],
     ['Total passif', (b) => b.totalPassif, true],
   ];
+  const visibles = L.filter(([, f, t]) => t || r.bilans.some((b) => Math.abs(f(b)) >= 1));
   return (
     <table className="t">
       <thead><tr><th /><th>Fin année 1</th><th>Fin année 2</th><th>Fin année 3</th></tr></thead>
-      <tbody>{L.map(([l, f, t]) => <tr key={l} className={t ? 'tot' : ''}><td>{l}</td>{r.bilans.map((b) => <td key={b.annee}>{eur(f(b))}</td>)}</tr>)}</tbody>
+      <tbody>{visibles.map(([l, f, t]) => <tr key={l} className={t ? 'tot' : ''}><td>{l}</td>{r.bilans.map((b) => <td key={b.annee}>{eur(f(b))}</td>)}</tr>)}</tbody>
     </table>
   );
 }
 
 export function Previsionnel({ projet, maj, r, alertes }: { projet: Projet; maj: Maj; r: ResultatPrevisionnel; alertes: Alerte[] }) {
   const a1 = r.annees[0];
-  const tres = r.mois.slice(0, 12).map((m) => m.tresorerieFin);
-  const min = Math.min(...tres);
-  const iMin = tres.indexOf(min);
-  const bloquants = alertes.filter((a) => a.gravite === 'bloquant').length;
-  const titre = min < 0 ? 'Ta trésorerie ne passe pas l’hiver' : bloquants ? 'Ton projet tient, avec des points à corriger' : 'Ton projet tient la route';
+  const bas = tresoreriePlusBasse(r);
+  const { titre, ton } = verdict(r, alertes);
   return (
     <div className="grid" style={{ gap: 20 }}>
       <div className="row">
-        <h2 style={{ margin: 0 }}>{titre}</h2>
+        <h2 style={{ margin: 0, color: ton === 'negatif' ? 'var(--berry)' : undefined }}>{titre}</h2>
         <span className="spacer" />
         <div className="seg" role="group" aria-label="Scénario">
           {(['prudent', 'realiste', 'optimiste'] as const).map((s) => (
@@ -195,9 +220,9 @@ export function Previsionnel({ projet, maj, r, alertes }: { projet: Projet; maj:
       </div>
       <div className="grid g4">
         <div className="kpi"><span className="small">CA année 1</span><div className="n">{keur(a1.ca)}</div></div>
-        <div className={`kpi ${a1.resultatNet < 0 ? 'bad' : ''}`}><span className="small">Résultat net année 1</span><div className="n">{keur(a1.resultatNet)}</div></div>
-        <div className={`kpi ${min < 0 ? 'bad' : ''}`}><span className="small">Trésorerie au plus bas</span><div className="n">{keur(min)}</div><span className="small mut">en {MOIS_LONGS[r.mois[iMin].calendaire]}</span></div>
-        <div className="kpi"><span className="small">Besoin de financement</span><div className="n">{keur(r.plan.totalBesoins)}</div></div>
+        <div className={`kpi ${a1.resultatNet < 0 ? 'bad' : ''}`}><span className="small">{r.fiscal.regime === 'is' ? 'Résultat net année 1' : 'Résultat année 1 (avant impôt sur le revenu)'}</span><div className="n">{keur(a1.resultatNet)}</div></div>
+        <div className={`kpi ${bas.montant < 0 ? 'bad' : ''}`}><span className="small">Trésorerie au plus bas</span><div className="n">{keur(bas.montant)}</div><span className="small mut">{bas.moment}, solde de départ compris</span></div>
+        <div className="kpi"><span className="small">Besoin de financement{r.plan.tvaAvancee > 0 ? ' (TVA à avancer comprise)' : ''}</span><div className="n">{keur(r.plan.totalBesoins)}</div></div>
       </div>
       <div className="grid" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,340px)', gap: 20, alignItems: 'start' }}>
         <div className="card"><h3>Chiffre d’affaires et trésorerie, mois par mois</h3><Graphique projet={projet} r={r} /></div>
@@ -207,7 +232,7 @@ export function Previsionnel({ projet, maj, r, alertes }: { projet: Projet; maj:
         <div className="card"><h3>Plan de financement initial</h3><TableauPlan r={r} /></div>
         <div className="card">
           <h3>Seuil de rentabilité</h3>
-          <p>Il faut <b>{eur(r.seuil.caSeuil)}</b> de CA HT sur l’année 1 pour couvrir toutes les charges, soit {pct(r.seuil.caSeuil / Math.max(1, a1.ca))} du CA prévu.</p>
+          <p>{Number.isFinite(r.seuil.caSeuil) ? <>Il faut <b>{eur(r.seuil.caSeuil)}</b> de CA sur l’année 1 pour couvrir toutes les charges{r.fiscal.regime !== 'is' ? ' et ce que tu prélèves' : ''}, soit {pct(r.seuil.caSeuil / Math.max(1, a1.ca))} du CA prévu.</> : 'Avec ces marges, aucun chiffre d’affaires ne couvre les charges.'}</p>
           <p className="mut">{r.seuil.moisAtteint ? `Atteint en ${r.seuil.moisAtteint} (CA cumulé).` : 'Non atteint sur l’année 1.'} Marge sur coûts variables : {pct(r.seuil.tauxMargeSurCoutsVariables)}.</p>
           {r.chargesMateriel.length > 0 && (
             <>

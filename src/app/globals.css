@@ -39,6 +39,7 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; height: 60px; 
 .logo { font: 800 21px Outfit, sans-serif; color: var(--cocoa); text-decoration: none; }
 .logo span { color: var(--berry); }
 nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 12px 0; }
+@media (min-width: 640px) { nav.tabs { flex-wrap: wrap; overflow-x: visible; } }
 nav.tabs button { border: 1px solid var(--line); background: var(--soft); border-radius: 999px; padding: 8px 16px; font: 600 14px Inter, sans-serif; cursor: pointer; white-space: nowrap; color: var(--ink); }
 nav.tabs button[aria-pressed='true'] { background: var(--cocoa); color: #fff; border-color: var(--cocoa); }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }

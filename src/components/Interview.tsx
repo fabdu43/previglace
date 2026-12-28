@@ -1,9 +1,10 @@
 'use client';
+import { TexteCoach } from './TexteCoach';
 import { useEffect, useRef, useState } from 'react';
-import type { Alerte, Projet, ResultatPrevisionnel } from '@/engine';
+import { tresoreriePlusBasse, type Alerte, type Projet, type ResultatPrevisionnel } from '@/engine';
 import { lireReponses, materielActuel, questionParId, repondre } from '@/lib/entretien';
 import { keur } from '@/lib/format';
-import { BLOCS_INTERVIEW, lireInterview } from '@/lib/interview/interview';
+import { BLOCS_INTERVIEW, etatBlocs, lireInterview } from '@/lib/interview/interview';
 import { libelleMateriel, type LigneMateriel } from '@/lib/materiel';
 import { EditeurMateriel } from '@/components/EditeurMateriel';
 
@@ -22,9 +23,6 @@ function creerReconnaissance(): Reconnaissance | null {
 }
 
 /** Met en gras les passages entre **…** (le coach s'en sert pour la question posée). */
-function avecGras(t: string) {
-  return t.split(/(\*\*[^*]+\*\*)/g).map((x, i) => (x.startsWith('**') && x.endsWith('**') && x.length > 4 ? <b key={i}>{x.slice(2, -2)}</b> : x));
-}
 
 /** Interview menée par le coach IA : conversation libre, chaque message est enregistré, le moteur recalcule. */
 export function Interview({ projet, setProjet, r, alertes, aller }: {
@@ -101,10 +99,11 @@ export function Interview({ projet, setProjet, r, alertes, aller }: {
 
   const dernier = iv.messages[iv.messages.length - 1];
   const enSuspens = !attente && dernier?.r === 'u';
-  const tresoMin = Math.min(...r.mois.slice(0, 12).map((m) => m.tresorerieFin));
+  const tresoMin = tresoreriePlusBasse(r).montant;
   const pointsFaibles = alertes.filter((a) => a.gravite !== 'ok').length;
   const plusTard = iv.questions.filter((q) => q.statut === 'plus-tard');
-  const faits = BLOCS_INTERVIEW.filter((b) => iv.blocs[b.id] === 'fait').length;
+  const etats = etatBlocs(projet);
+  const faits = BLOCS_INTERVIEW.filter((b) => etats[b.id] === 'fait').length;
 
   return (
     <div className="entretien">
@@ -122,7 +121,7 @@ export function Interview({ projet, setProjet, r, alertes, aller }: {
             </div>
           )}
           {iv.messages.map((m, i) => (
-            <div key={i} className={`msg ${m.r === 'c' ? 'ai' : 'me'}`}>{m.r === 'c' ? avecGras(m.t) : m.t}</div>
+            <div key={i} className={`msg ${m.r === 'c' ? 'ai' : 'me'}`}>{m.r === 'c' ? <TexteCoach texte={m.t} /> : m.t}</div>
           ))}
           {attente && <div className="msg ai" role="status"><span className="spinner" aria-hidden /> Le coach réfléchit et met ton prévisionnel à jour…</div>}
           {widget === 'materiel' && !attente && (
@@ -174,7 +173,7 @@ export function Interview({ projet, setProjet, r, alertes, aller }: {
         <div className="card">
           <h3 style={{ marginTop: 0 }}>Avancement ({faits}/{BLOCS_INTERVIEW.length})</h3>
           <ol className="etapes small">
-            {BLOCS_INTERVIEW.map((b) => <li key={b.id} className={iv.blocs[b.id] === 'fait' ? 'fait' : iv.blocs[b.id] === 'en-cours' ? 'encours' : ''}>{b.titre}</li>)}
+            {BLOCS_INTERVIEW.map((b) => <li key={b.id} className={etats[b.id] === 'fait' ? 'fait' : etats[b.id] === 'en-cours' ? 'encours' : ''}>{b.titre}</li>)}
           </ol>
           {plusTard.length > 0 && (
             <>

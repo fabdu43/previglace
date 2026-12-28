@@ -3,7 +3,7 @@
  * calculé par le moteur, sans aucun appel à l'IA (coût nul, tourne dans le navigateur).
  */
 import { investissementsMateriel, materielDepuisBudget, type LigneMateriel, type Produit } from './materiel';
-import { calculer, controlesBanquier, diagnostic as diagCoach, projetExemple, versExercice, type Alerte, type Investissement, type PointDeVente, type Projet } from '@/engine';
+import { calculer, controlesBanquier, REPERES, tresoreriePlusBasse, diagnostic as diagCoach, projetExemple, versExercice, type Alerte, type Investissement, type PointDeVente, type Projet } from '@/engine';
 
 export type Zone = 'bord-de-mer' | 'centre-ville' | 'montagne' | 'campagne';
 
@@ -54,7 +54,7 @@ export const REPONSES_PAR_DEFAUT: Reponses = {
   produits: ['italienne', 'bac'],
   materielBudget: 50_000,
   materielEtat: 'neuf',
-  materielSavConnu: true,
+  materielSavConnu: false,
   travaux: 25_000,
   apport: 25_000,
   pretHonneur: 0,
@@ -109,7 +109,7 @@ export function projetDepuisReponses(r: Reponses): Projet {
   if (r.marches) {
     pdv.push({
       id: 'marches', type: 'marche', nom: 'Marchés', actif: true,
-      joursPresence: ex(cal((m) => (SAISON_MARCHES.includes(m) ? Math.round(r.marchesParSemaine * 4.3) : 0))),
+      joursPresence: ex(cal((m) => (SAISON_MARCHES.includes(m) ? Math.min(JOURS_MOIS[m], Math.round(r.marchesParSemaine * 4.3)) : 0))),
       ca: { kind: 'parJour', caParJourTTC: 380 },
       emplacement: { parJour: 18 }, fraisParJour: 25, tauxTva: 0.055,
     });
@@ -118,7 +118,7 @@ export function projetDepuisReponses(r: Reponses): Projet {
     const parMois = r.joursStandsParAn / MOIS_STANDS.length;
     pdv.push({
       id: 'stands', type: 'stand', nom: 'Stands grande surface / événements', actif: true,
-      joursPresence: ex(cal((m) => (MOIS_STANDS.includes(m) ? Math.round(parMois) : 0))),
+      joursPresence: ex(cal((m) => (MOIS_STANDS.includes(m) ? Math.min(JOURS_MOIS[m], Math.round(parMois)) : 0))),
       ca: { kind: 'parJour', caParJourTTC: 600 },
       emplacement: { parJour: 50, pctCA: 0.06 }, fraisParJour: 25, tauxTva: 0.055,
     });
@@ -126,7 +126,7 @@ export function projetDepuisReponses(r: Reponses): Projet {
   if (r.ambulant) {
     pdv.push({
       id: 'ambulant', type: 'ambulant', nom: 'Vente ambulante', actif: true,
-      joursPresence: ex(cal((m) => Math.round(r.sortiesAmbulantParMoisEte * SAISON[r.zone][m] * (ouverts.includes(m) ? 1 : 0)))),
+      joursPresence: ex(cal((m) => Math.min(JOURS_MOIS[m], Math.round(r.sortiesAmbulantParMoisEte * SAISON[r.zone][m] * (ouverts.includes(m) ? 1 : 0))))),
       ca: { kind: 'parJour', caParJourTTC: 320 },
       emplacement: { parJour: 30 }, fraisParJour: 10, tauxTva: 0.055,
     });
@@ -158,6 +158,8 @@ export function projetDepuisReponses(r: Reponses): Projet {
     },
     chargesFixes: base.chargesFixes.map((c) => ({ ...c, mensuel: c.libelle === 'Énergie' ? ex(cal((m) => (ouverts.includes(m) ? 300 + 300 * SAISON[r.zone][m] : 150))) : c.mensuel })),
     personnel: { coutMensuelEtp: 2_350, etp: ex(etp), remunerationDirigeant: r.remuneration },
+    // Dépôt de garantie calculé sur le loyer (modifiable ensuite dans Mes hypothèses).
+    autresBesoins: base.autresBesoins.map((b) => (b.nature === 'depot-garantie' ? { ...b, montant: r.boutique ? r.loyer * REPERES.moisDepotGarantie : 0 } : b)),
     actionsCoach: [],
     textes: {},
   };
@@ -182,7 +184,7 @@ export function lancerDiagnostic(r: Reponses): ResultatDiagnostic {
     projet,
     problemes,
     pointsForts: alertes.filter((a) => a.gravite === 'ok'),
-    tresorerieMin: Math.min(...res.mois.slice(0, 12).map((m) => m.tresorerieFin)),
+    tresorerieMin: tresoreriePlusBasse(res).montant,
     moisDifficiles: d.flux.filter((v) => v < 0).length,
   };
 }

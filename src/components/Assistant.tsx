@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Projet } from '@/engine';
+import { TexteCoach } from './TexteCoach';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
@@ -45,7 +46,7 @@ export function Assistant({ projet }: { projet: Projet }) {
       <h2>Ton coach IA</h2>
       <p className="small mut">Il lit les chiffres calculés par le moteur et les commente. Il ne fait jamais les calculs lui-même.</p>
       <div className="chat" aria-live="polite">
-        {msgs.map((m, i) => <div key={i} className={`msg ${m.role === 'user' ? 'me' : 'ai'}`}>{m.content}</div>)}
+        {msgs.map((m, i) => <div key={i} className={`msg ${m.role === 'user' ? 'me' : 'ai'}`}>{m.role === 'assistant' ? <TexteCoach texte={m.content} /> : m.content}</div>)}
         {attente && <div className="msg ai">…</div>}
       </div>
       <div className="row" style={{ marginTop: 10 }}>

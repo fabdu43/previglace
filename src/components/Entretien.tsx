@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { MOIS_LONGS, type Alerte, type Projet, type ResultatPrevisionnel } from '@/engine';
+import { MOIS_LONGS, tresoreriePlusBasse, type Alerte, type Projet, type ResultatPrevisionnel } from '@/engine';
 import {
   avancement, BLOCS, libelleValeur, lireReponses, modifieHorsEntretien, prochaineQuestion, questionsActives,
   repondre, revenirA, valeurParDefaut, type Question,
@@ -27,7 +27,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller, nomInscription
   const reponses = lireReponses(projet);
   const [dernier, setDernier] = useState<string | null>(null);
   const horsEntretien = modifieHorsEntretien(projet);
-  const tresoMin = Math.min(...r.mois.slice(0, 12).map((m) => m.tresorerieFin));
+  const tresoMin = tresoreriePlusBasse(r).montant;
   const pointsFaibles = alertes.filter((a) => a.gravite !== 'ok').length;
 
   const valider = (question: Question, v: unknown, commentaire?: string) => {
@@ -43,7 +43,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller, nomInscription
     <div className="entretien">
       <section className="grid" style={{ gap: 14 }}>
         <div>
-          <h2 style={{ marginBottom: 4 }}>Entretien avec le coach</h2>
+          <h2 style={{ marginBottom: 4 }}>Questionnaire rapide</h2>
           <p className="mut small" style={{ margin: 0 }}>Une question à la fois. Chaque réponse met ton prévisionnel à jour. Tout est enregistré : tu peux t’arrêter et reprendre quand tu veux.</p>
           <div aria-label={`${faites} questions sur ${total}`} style={{ height: 8, borderRadius: 99, background: 'var(--soft)', marginTop: 10, overflow: 'hidden' }}>
             <div style={{ width: `${Math.round((faites / Math.max(1, total)) * 100)}%`, height: '100%', background: 'var(--berry)' }} />

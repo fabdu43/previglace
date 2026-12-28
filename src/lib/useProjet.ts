@@ -17,6 +17,7 @@ export function useProjet(enLigne?: { id: string; projet: Projet }) {
   const [projet, setProjet] = useState<Projet>(() => enLigne?.projet ?? projetExemple());
   const [sauvegarde, setSauvegarde] = useState<EtatSauvegarde>(enLigne ? 'enregistre' : 'local');
   const [charge, setCharge] = useState(!!enLigne);
+  const [erreurs, setErreurs] = useState<string[]>([]);
   const premier = useRef(true);
 
   // Mode démo : lecture du navigateur au démarrage.
@@ -46,6 +47,7 @@ export function useProjet(enLigne?: { id: string; projet: Projet }) {
       try {
         const r = await enregistrerProjet(enLigne.id, projet);
         setSauvegarde(r.ok ? 'enregistre' : 'erreur');
+        setErreurs(r.erreurs ?? []);
       } catch {
         setSauvegarde('erreur');
       }
@@ -64,5 +66,5 @@ export function useProjet(enLigne?: { id: string; projet: Projet }) {
 
   const reinitialiser = useCallback(() => setProjet(projetExemple()), []);
 
-  return { projet, setProjet, maj, reinitialiser, sauvegarde };
+  return { projet, setProjet, maj, reinitialiser, sauvegarde, erreurs };
 }

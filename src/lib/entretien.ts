@@ -34,7 +34,13 @@ export interface ReponsesEntretien extends Reponses {
   concept: string;
   ville: string;
   concurrence: string;
+  commercial: string;
+  fournisseurs: string;
   statut: 'micro' | 'ei' | 'sarl' | 'sas' | 'nsp';
+  /** TVA : franchise en base, assujetti, ou pas encore décidé (le moteur prend alors le cas le plus courant pour le statut). */
+  tva: 'franchise' | 'assujetti' | 'nsp';
+  /** Entreprise individuelle : option pour l'impôt sur les sociétés. */
+  optionIS: boolean;
 }
 
 export const ENTRETIEN_PAR_DEFAUT: ReponsesEntretien = {
@@ -47,7 +53,11 @@ export const ENTRETIEN_PAR_DEFAUT: ReponsesEntretien = {
   concept: '',
   ville: '',
   concurrence: '',
+  commercial: '',
+  fournisseurs: '',
   statut: 'nsp',
+  tva: 'nsp',
+  optionIS: false,
 };
 
 type Cle = keyof ReponsesEntretien;
@@ -101,6 +111,8 @@ export const QUESTIONS: Question[] = [
   { id: 'moisFermeture', bloc: 'marche', type: 'mois', texte: 'Ton dernier mois travaillé (inclus) ?', aide: 'Si tu fermes le 1er septembre, choisis août. Si tu travailles encore une partie de septembre, choisis septembre : le logiciel le compte comme un petit mois.' },
   { id: 'concurrence', bloc: 'marche', type: 'texte', facultatif: true, texte: 'Quels glaciers sont déjà autour de toi, et qu’est-ce qui te rendra différent ?', aide: 'Le banquier pose toujours la question. Ce texte part dans « Le marché et la concurrence ».' },
 
+  { id: 'commercial', bloc: 'marche', type: 'texte', texte: 'Comment vas-tu faire venir les clients, puis les faire revenir ? (enseigne, réseaux sociaux, carte de fidélité, partenariats, événements…)', aide: 'Ce texte part dans « Stratégie commerciale et communication ». Le banquier veut un plan concret, même simple.' },
+
   // 4. Activité
   { id: 'clientsJourEte', bloc: 'activite', type: 'nombre', unite: 'clients par jour', min: 10, max: 3000, si: (r) => a(r, 'boutique'), texte: 'Un jour moyen d’août, ton plus gros mois, combien de clients penses-tu servir en boutique ?', aide: 'Repère : 150 à 400 clients par jour en août dans une rue passante de station balnéaire, beaucoup moins en centre-ville de petite ville. Le moteur en déduit les autres mois : juin et septembre sont bien plus petits.' },
   { id: 'marchesParSemaine', bloc: 'activite', type: 'nombre', unite: 'marchés par semaine', min: 1, max: 14, si: (r) => a(r, 'marches'), texte: 'Combien de marchés par semaine en saison ?', aide: 'Repère : 2 à 4 marchés par semaine de mai à septembre.' },
@@ -112,12 +124,13 @@ export const QUESTIONS: Question[] = [
     aide: 'Ce sont tes produits qui décident du matériel : je te propose ensuite ce qui va avec.' },
   { id: 'materiel', bloc: 'investissement', type: 'materiel', texte: 'Voici le matériel qui va avec ton activité. Décoche ce que tu n’as pas, ajoute le reste, et pour chaque matériel indique combien, neuf ou d’occasion, le prix et si tu sais qui le répare.',
     aide: 'Méfie-toi d’un prix très bas : une machine d’occasion sans révision ni SAV peut coûter cher dès le premier été. Une panne un samedi d’août, c’est une journée de chiffre perdue.' },
+  { id: 'fournisseurs', bloc: 'investissement', type: 'texte', facultatif: true, texte: 'Qui seront tes fournisseurs (bases et mix, fruits, cornets, emballages) ?', aide: 'Ce texte complète la partie « Moyens » du dossier, déjà préremplie avec ton local, ton matériel et ton équipe.' },
   { id: 'travaux', bloc: 'investissement', type: 'nombre', unite: '€ HT', min: 0, max: 300000, pas: 500, texte: 'Combien de travaux et d’agencement (local, comptoir, électricité, enseigne) ?', aide: 'Mets 0 si tu n’as pas de local à aménager.' },
 
   // 6. Charges
   { id: 'loyer', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 20000, pas: 50, si: (r) => a(r, 'boutique'), texte: 'Quel loyer mensuel pour la boutique, charges comprises ?' },
   { id: 'saisonniersEte', bloc: 'charges', type: 'nombre', unite: 'personnes', min: 0, max: 20, texte: 'Combien de saisonniers en juin, juillet et août (en plus de toi) ?', aide: 'Repère : 1 à 3 en boutique en saison. Le moteur compte un mi-temps le reste de la saison.' },
-  { id: 'remuneration', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 10000, pas: 50, texte: 'Combien veux-tu te verser par mois, charges sociales comprises ?', aide: 'Ne te mets pas à zéro : le banquier veut voir que tu peux vivre de ton affaire.' },
+  { id: 'remuneration', bloc: 'charges', type: 'nombre', unite: '€ par mois', min: 0, max: 10000, pas: 50, texte: 'Combien veux-tu te verser par mois ?', aide: 'En société (SASU, SARL) : ton salaire charges sociales comprises. En micro ou en entreprise individuelle : ce que tu prélèves pour vivre, les cotisations sont calculées à part. Ne te mets pas à zéro : le banquier veut voir que tu peux vivre de ton affaire.' },
 
   // 7. Financement
   { id: 'apport', bloc: 'financement', type: 'nombre', unite: '€', min: 0, max: 1000000, pas: 500, texte: 'Combien d’argent personnel mets-tu dans le projet ?', aide: 'Repère banque : un apport d’environ 20 à 30 % du besoin total.' },
@@ -127,7 +140,11 @@ export const QUESTIONS: Question[] = [
   { id: 'statut', bloc: 'statut', type: 'choix', texte: 'Tu as une idée du statut de ton entreprise ?', options: [
     { v: 'micro', l: 'Micro-entreprise' }, { v: 'ei', l: 'Entreprise individuelle' },
     { v: 'sarl', l: 'EURL ou SARL' }, { v: 'sas', l: 'SASU ou SAS' }, { v: 'nsp', l: 'Je ne sais pas encore' },
-  ], aide: 'Je ne donne pas de conseil juridique : fais valider ton choix par un expert-comptable.' },
+  ], aide: 'Le statut change les calculs : impôt sur les sociétés ou non, cotisations sur le chiffre d’affaires (micro) ou sur le revenu, rémunération ou prélèvements. Fais valider ton choix par un expert-comptable.' },
+  { id: 'optionIS', bloc: 'statut', type: 'oui-non', si: (r) => r.statut === 'ei', texte: 'En entreprise individuelle, tu prends l’option pour l’impôt sur les sociétés ?', aide: 'Par défaut, une entreprise individuelle est à l’impôt sur le revenu. Si tu ne sais pas, réponds non.' },
+  { id: 'tva', bloc: 'statut', type: 'choix', texte: 'Pour la TVA, tu seras en franchise (pas de TVA facturée) ou assujetti (tu factures la TVA et tu récupères celle de tes achats) ?', options: [
+    { v: 'franchise', l: 'Franchise en base (pas de TVA)' }, { v: 'assujetti', l: 'Assujetti à la TVA' }, { v: 'nsp', l: 'Je ne sais pas : prends le cas le plus courant' },
+  ], aide: 'Cas le plus courant : franchise en micro-entreprise, assujetti en société. La franchise n’est possible que sous 85 000 € de ventes par an (93 500 € au maximum).' },
 ];
 
 const DEJA_PAR_DIAGNOSTIC: Cle[] = ['modes', 'panierTTC', 'zone', 'moisOuverture', 'moisFermeture', 'clientsJourEte', 'marchesParSemaine', 'joursStandsParAn', 'sortiesAmbulantParMoisEte', 'produits', 'travaux', 'loyer', 'saisonniersEte', 'remuneration', 'apport', 'pretHonneur'];
@@ -234,6 +251,31 @@ const STATUT: Record<ReponsesEntretien['statut'], string> = {
   nsp: 'Statut juridique à définir avec un expert-comptable.',
 };
 
+/** Statut et TVA lus par le moteur de calcul. */
+export function fiscalDepuisReponses(r: ReponsesEntretien): NonNullable<Projet['fiscal']> {
+  return { statut: r.statut, optionIS: r.statut === 'ei' && r.optionIS, ...(r.tva !== 'nsp' ? { tva: r.tva } : {}) };
+}
+
+/**
+ * Change le statut ou la TVA depuis « Mes hypothèses » : le moteur, les réponses de l'entretien
+ * et le texte du dossier restent d'accord. Modifie le projet reçu (brouillon).
+ */
+export function changerFiscal(p: Projet, f: Partial<Pick<ReponsesEntretien, 'statut' | 'tva' | 'optionIS'>>): void {
+  const r = { ...lireReponses(p), ...f };
+  p.fiscal = fiscalDepuisReponses(r);
+  const reponses = { ...(p.entretien?.reponses ?? {}), statut: r.statut, tva: r.tva, optionIS: r.optionIS };
+  const faites = Array.from(new Set([...(p.entretien?.faites ?? []), ...Object.keys(f)]));
+  p.entretien = { ...(p.entretien ?? {}), reponses, faites };
+  p.textes = { ...(p.textes ?? {}), juridique: texteJuridique(r) };
+}
+
+/** Texte « Structure juridique » du dossier, à partir du statut et de la TVA. */
+export function texteJuridique(r: ReponsesEntretien): string {
+  const tva = r.tva === 'franchise' ? ' Franchise en base de TVA.' : r.tva === 'assujetti' ? ' Assujetti à la TVA.' : '';
+  const is = r.statut === 'ei' ? (r.optionIS ? ' Option pour l’impôt sur les sociétés.' : ' Imposition à l’impôt sur le revenu.') : '';
+  return STATUT[r.statut] + is + tva;
+}
+
 /**
  * Enregistre une réponse et reconstruit le prévisionnel à partir de toutes les réponses.
  * Les textes du business plan ne sont touchés que pour la question qui vient d'être répondue.
@@ -253,7 +295,8 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
   if (q.id === 'parcours' || q.id === 'experience') textes.porteur = [r.parcours, EXPERIENCE[r.experience]].filter(Boolean).join('\n\n');
   if (q.id === 'concept') textes.projet = r.concept;
   if (q.id === 'concurrence') textes.marche = r.concurrence;
-  if (q.id === 'statut') textes.juridique = STATUT[r.statut];
+  if (q.id === 'commercial') textes.commercial = r.commercial;
+  if (q.id === 'statut' || q.id === 'tva' || q.id === 'optionIS') textes.juridique = texteJuridique(r);
 
   const faites = Array.from(new Set([...(projet.entretien?.faites ?? []), q.id])).filter((x) => !(fabricationChangee && x === 'materiel'));
   let nouveau: Projet = {
@@ -263,6 +306,7 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
     ville: r.ville,
     actionsCoach: projet.actionsCoach,
     textes,
+    fiscal: fiscalDepuisReponses(r),
   };
   // Les chiffres précisés pendant l'interview IA sont réappliqués : une réponse ne les efface pas.
   if (projet.interview) nouveau = { ...appliquerComplements(nouveau, projet.interview.complements as Complements), interview: projet.interview };
@@ -271,7 +315,7 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
 
 /** Empreinte des chiffres du projet (hors textes et entretien), pour savoir s'ils ont été modifiés ailleurs. */
 export function empreinte(projet: Projet): string {
-  const { textes: _t, entretien: _e, actionsCoach: _a, interview: _i, ...chiffres } = projet;
+  const { textes: _t, entretien: _e, actionsCoach: _a, interview: _i, fiscal: _f, ...chiffres } = projet;
   const s = JSON.stringify(chiffres);
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;

@@ -1,5 +1,5 @@
 1:"$Sreact.fragment"
-2:"/_next/static/chunks/2_zrrqhgv4n37.js?dpl=v154adb8"
+2:"/_next/static/chunks/2_zrrqhgv4n37.js?dpl=v5fb6089"
 3:I[39756,["$2"],"default"]
 4:I[37457,["$2"],"default"]
 7:I[97367,["$2"],"OutletBoundary"]

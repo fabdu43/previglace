@@ -6,9 +6,11 @@ import { cheminSur, origineAcceptee, redirectionInterne } from '@/lib/redirectio
 
 /**
  * Connexion par un formulaire HTML classique (pas une « server action »).
- * Une page de connexion restée ouverte dans le téléphone pendant une mise à jour du site
- * envoyait une action qui n'existait plus : Next répondait « Server Action unavailable »
- * et le navigateur affichait « This page couldn't load ». Cette adresse, elle, ne change jamais.
+ * Le 27/12 et le 29/12, le navigateur a affiché « This page couldn't load » après l'envoi :
+ * le 27, la connexion avait réussi et l'erreur est venue de la réponse jointe à la redirection ;
+ * le 29, aucun POST n'est arrivé (plantage côté navigateur, cause non établie). Une action
+ * périmée après une mise à jour est une autre cause possible. Un formulaire classique qui
+ * répond par une redirection 303 évite ces trois cas.
  */
 export async function POST(req: NextRequest) {
   let suite = '/app';

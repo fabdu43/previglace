@@ -28,7 +28,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "vdbea6f1"
+          "value": "v6e670e1"
         }
       ],
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
@@ -38,7 +38,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "vdbea6f1"
+          "value": "v6e670e1"
         }
       ],
       "regex": "^/_next/data(?:/(.*))(?:/)?$"
@@ -184,5 +184,5 @@
     "pathHeader": "x-nextjs-rewritten-path",
     "queryHeader": "x-nextjs-rewritten-query"
   },
-  "deploymentId": "vdbea6f1"
+  "deploymentId": "v6e670e1"
 }

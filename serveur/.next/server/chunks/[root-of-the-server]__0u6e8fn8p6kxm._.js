@@ -1,0 +1,5 @@
+module.exports=[50534,a=>{"use strict";var b=a.i(12714),c=a.i(60526),d=a.i(50227);a.s(["journaliser",0,async function(a,e){let f=process.env.JOURNAL_ERREURS?process.env.JOURNAL_ERREURS:(0,d.join)((0,c.homedir)(),"previglace","journal","erreurs.log");if(!f)return;let g=e instanceof Error?e:Error(String(e)),h=g.code,i=`${new Date().toISOString()} [${a}] ${h?`${h} `:""}${g.message}
+${(g.stack??"").split("\n").slice(1,6).join("\n")}
+`;try{await (0,b.mkdir)((0,d.dirname)(f),{recursive:!0}),await (0,b.appendFile)(f,i.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,"[e-mail]").replace(/\b(sk|pk|rk|whsec)_[\w-]+/g,"[clé]").replace(/[A-Za-z0-9_-]{32,}/g,"[jeton]"))}catch{}}])},12714,(a,b,c)=>{b.exports=a.x("node:fs/promises",()=>require("node:fs/promises"))},60526,(a,b,c)=>{b.exports=a.x("node:os",()=>require("node:os"))},50227,(a,b,c)=>{b.exports=a.x("node:path",()=>require("node:path"))}];
+
+//# sourceMappingURL=%5Broot-of-the-server%5D__0u6e8fn8p6kxm._.js.map

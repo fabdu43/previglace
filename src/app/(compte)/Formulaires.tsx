@@ -90,7 +90,7 @@ export function BoutonDeconnexion() {
   const e = useEnvoi({});
   return (
     <form method="post" action="/auth/deconnexion" className="noprint" onSubmit={e.onSubmit}>
-      <button type="submit" className="btn sec sm" disabled={e.occupe}>{e.occupe ? 'Déconnexion…' : 'Me déconnecter'}</button>
+      <button type="submit" className="btn sec sm" disabled={e.occupe}>{e.occupe ? 'Déconnexion…' : <><span className="lib-long">Me déconnecter</span><span className="lib-court">Déconnexion</span></>}</button>
     </form>
   );
 }

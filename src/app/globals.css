@@ -149,6 +149,9 @@ ol.etapes li { padding: 4px 10px; border-radius: 99px; background: var(--soft); 
 ol.etapes li.fait { background: var(--mintBg); color: var(--mintInk); border-color: transparent; }
 ol.etapes li.fait::before { content: '✓ '; }
 ol.etapes li.encours { background: var(--cocoa); color: #fff; border-color: var(--cocoa); }
+/* Libellés courts des boutons de l'en-tête sur les petits téléphones (375, 360, 320 px). */
+.lib-court { display: none; }
+@media (max-width: 400px) { .lib-long { display: none; } .lib-court { display: inline; } }
 @media (max-width: 600px) {
   header.top .wrap > span.small { display: none; }
   /* Espace connecté : logo + « Recommencer à zéro » + « Me déconnecter » sur un téléphone, sans déborder. */
@@ -157,7 +160,7 @@ ol.etapes li.encours { background: var(--cocoa); color: #fff; border-color: var(
   header.top .wrap > .logo { margin-right: auto; }
   header.top .btn.sm { padding: 6px 8px; font-size: 12.5px; white-space: nowrap; }
 }
-select.liste { width: auto; font: 500 15px Inter, sans-serif; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 180px; }
+select.liste { width: auto; max-width: 100%; font: 500 15px Inter, sans-serif; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); min-width: 180px; }
 .materiel { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .materiel.on { background: var(--soft); }
 

@@ -68,7 +68,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
             <>
               <button type="button" className="btn sec sm noprint" onClick={() => {
                 if (confirm('Recommencer à zéro ? Tout ton projet sera effacé : réponses, interview avec le coach, chiffres et textes du dossier. Cette action ne peut pas être annulée.')) { reinitialiser(); setOnglet('interview'); }
-              }}>Recommencer à zéro</button>
+              }} aria-label="Recommencer à zéro"><span className="lib-long">Recommencer à zéro</span><span className="lib-court" aria-hidden>À zéro</span></button>
               <BoutonDeconnexion />
             </>
           ) : (

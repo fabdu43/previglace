@@ -141,7 +141,7 @@ export function Hypotheses({ projet, maj }: { projet: Projet; maj: Maj }) {
               p.pointsDeVente.push({ id: `${t}-${Date.now()}`, type: t, nom: TYPES_PDV[t], actif: true, joursPresence: Array(12).fill(0), ca: t === 'boutique' ? { kind: 'frequentation', clientsParJour: Array(12).fill(0), panierMoyenTTC: 6 } : { kind: 'parJour', caParJourTTC: 300 }, emplacement: {}, tauxTva: t === 'boutique' ? 0.07 : 0.055 });
             });
             e.target.value = '';
-          }} style={{ width: 'auto' }}>
+          }} style={{ width: 'auto', maxWidth: '100%', minWidth: 0 }}>
             <option value="">+ Ajouter un mode de vente</option>
             {Object.entries(TYPES_PDV).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>

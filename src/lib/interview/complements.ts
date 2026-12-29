@@ -15,6 +15,8 @@ export interface Complements {
   /** Clients par jour moyen à la boutique, mois par mois (janvier = 0), 0 si fermé. */
   clientsParMoisBoutique?: Mensuel;
   joursParSemaineBoutique?: number;
+  /** Jours d'ouverture par mois quand le porteur les donne ainsi (« 25 jours par mois ») : prioritaire sur les jours par semaine. */
+  joursParMoisBoutique?: number;
   /** TVA moyenne de la boutique (0,055 à emporter, 0,10 sur place, entre les deux si mixte). */
   tvaBoutique?: number;
   /** CA TTC moyen par jour de présence pour les modes « au jour ». */
@@ -61,6 +63,7 @@ export function normaliserComplements(brut: unknown): { ok: Complements; refus: 
 
   garder('clientsParMoisBoutique', mensuel(b.clientsParMoisBoutique, 5000));
   garder('joursParSemaineBoutique', nombre(b.joursParSemaineBoutique, 1, 7));
+  garder('joursParMoisBoutique', nombre(b.joursParMoisBoutique, 1, 31));
   garder('tvaBoutique', nombre(b.tvaBoutique, 0.055, 0.1));
   garder('tauxMatiere', nombre(b.tauxMatiere, 0.08, 0.7));
   garder('coutMensuelSaisonnier', nombre(b.coutMensuelSaisonnier, 800, 8000));
@@ -158,7 +161,7 @@ export function normaliserComplements(brut: unknown): { ok: Complements; refus: 
   return { ok, refus };
 }
 
-const CLES = ['clientsParMoisBoutique', 'joursParSemaineBoutique', 'tvaBoutique', 'caParJour', 'emplacements', 'fraisParJour', 'tauxMatiere',
+const CLES = ['clientsParMoisBoutique', 'joursParSemaineBoutique', 'joursParMoisBoutique', 'tvaBoutique', 'caParJour', 'emplacements', 'fraisParJour', 'tauxMatiere',
   'coutMensuelSaisonnier', 'etpParMois', 'remunerationDirigeant', 'charges', 'besoins', 'investissements', 'prets', 'subventions', 'croissance', 'inflationCharges'];
 
 const LIBELLES_BESOINS: Record<AutreBesoin['nature'], string> = {
@@ -173,6 +176,9 @@ const cle = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 /** Ajoute les nouveaux compléments aux anciens. Les listes sont fusionnées par libellé (ou nature) ; un montant à 0 retire une charge. */
 export function fusionnerComplements(avant: Complements, nouveaux: Complements): Complements {
   const r: Complements = { ...avant, ...nouveaux };
+  // Jours par mois et jours par semaine s'excluent : le dernier dit l'emporte.
+  if (nouveaux.joursParMoisBoutique !== undefined && nouveaux.joursParSemaineBoutique === undefined) delete r.joursParSemaineBoutique;
+  if (nouveaux.joursParSemaineBoutique !== undefined && nouveaux.joursParMoisBoutique === undefined) delete r.joursParMoisBoutique;
   if (nouveaux.caParJour) r.caParJour = { ...avant.caParJour, ...nouveaux.caParJour };
   if (nouveaux.fraisParJour) r.fraisParJour = { ...avant.fraisParJour, ...nouveaux.fraisParJour };
   if (nouveaux.emplacements) r.emplacements = { ...avant.emplacements, ...nouveaux.emplacements };
@@ -209,6 +215,11 @@ export function appliquerComplements(projet: Projet, c: Complements): Projet {
       const ouvertsEx = boutique.joursPresence.map((j) => j > 0);
       const cal = jours.map((n) => Math.round((n * c.joursParSemaineBoutique!) / 7));
       boutique.joursPresence = ex(cal).map((j, i) => (ouvertsEx[i] ? j : 0));
+    }
+    if (c.joursParMoisBoutique) {
+      const jours = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      const ouvertsEx = boutique.joursPresence.map((j) => j > 0);
+      boutique.joursPresence = ex(jours.map((n) => Math.min(n, c.joursParMoisBoutique!))).map((j, i) => (ouvertsEx[i] ? j : 0));
     }
     if (c.tvaBoutique) boutique.tauxTva = c.tvaBoutique;
   }

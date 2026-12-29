@@ -189,6 +189,7 @@ export function TableauBilan({ r }: { r: ResultatPrevisionnel }) {
     ['Emprunts restant dus', (b) => b.dettesFinancieres],
     ['Impôt sur les sociétés à payer', (b) => b.detteFiscale],
     ['TVA due à l’État', (b) => b.detteTva],
+    ['Découvert bancaire', (b) => b.decouvert],
     ['Total passif', (b) => b.totalPassif, true],
   ];
   const visibles = L.filter(([, f, t]) => t || r.bilans.some((b) => Math.abs(f(b)) >= 1));

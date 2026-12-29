@@ -10,6 +10,8 @@ const euro = (v: number) => `${v.toLocaleString('fr-FR')} €`;
 export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]; valider: (l: LigneMateriel[]) => void }) {
   const [lignes, setLignes] = useState<LigneMateriel[]>(initial);
   const [manque, setManque] = useState(false);
+  const [prixInvalides, setPrixInvalides] = useState<Set<CleMateriel>>(new Set());
+  const marquer = (c: CleMateriel, invalide: boolean) => setPrixInvalides((s) => { const n = new Set(s); if (invalide) n.add(c); else n.delete(c); return n; });
   const aPreciser = savARenseigner(lignes);
   const coche = (c: CleMateriel) => lignes.some((x) => x.cle === c);
   const maj = (c: CleMateriel, m: Partial<LigneMateriel>) => setLignes((l) => l.map((x) => (x.cle === c ? { ...x, ...m } : x)));
@@ -38,7 +40,13 @@ export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]
                   <option value="neuf">Neuf</option>
                   <option value="occasion">D’occasion</option>
                 </select>
-                <ListeNombre valeur={x.prixUnitaire} valeurs={PRIX_MATERIEL} onChange={(v) => maj(c, { prixUnitaire: v })} format={(v) => `${euro(v)}${x.nombre > 1 ? ' pièce' : ''}`} max={150_000} />
+                <ListeNombre valeur={x.prixUnitaire} valeurs={PRIX_MATERIEL} onChange={(v) => { marquer(c, false); maj(c, { prixUnitaire: v }); }} onInvalide={() => marquer(c, true)} format={(v) => `${euro(v)}${x.nombre > 1 ? ' pièce' : ''}`} max={150_000} />
+                {def.type && def.type !== 'vehicule' && x.etat === 'occasion' && (
+                  <label className="small row" style={{ gap: 4 }}>
+                    <input type="checkbox" style={{ width: 'auto' }} checked={!!x.revision} onChange={(e) => maj(c, { revision: e.target.checked })} />
+                    Révision faite ou prévue avant l’achat (avec facture)
+                  </label>
+                )}
                 {def.type && def.type !== 'vehicule' && (
                   <select className="liste" aria-label={`SAV : ${def.libelle}`} aria-invalid={manque && x.sav === null} value={x.sav === null ? '' : x.sav ? 'oui' : 'non'} onChange={(e) => maj(c, { sav: e.target.value === '' ? null : e.target.value === 'oui' })} style={{ minWidth: 0, borderColor: manque && x.sav === null ? 'var(--berry)' : undefined }}>
                     <option value="">SAV : à préciser</option>
@@ -53,7 +61,7 @@ export function EditeurMateriel({ initial, valider }: { initial: LigneMateriel[]
       })}
       <div className="row" style={{ justifyContent: 'space-between' }}>
         <span>Total matériel : <b>{euro(totalMateriel(lignes))}</b> HT</span>
-        <button type="button" className="btn" onClick={() => { if (aPreciser.length) setManque(true); else valider(lignes); }}>Valider mon matériel</button>
+        <button type="button" className="btn" disabled={lignes.some((x) => prixInvalides.has(x.cle))} onClick={() => { if (aPreciser.length) setManque(true); else valider(lignes); }}>Valider mon matériel</button>
       </div>
       {manque && aPreciser.length > 0 && (
         <p className="small" role="alert" style={{ color: 'var(--berry)', margin: 0 }}>

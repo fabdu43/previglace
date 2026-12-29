@@ -147,4 +147,39 @@ describe('recette du 28/12', () => {
     expect(erreursProjet(p).length).toBe(2);
     expect(ENTRETIEN_PAR_DEFAUT.tva).toBe('nsp');
   });
+
+  it('trésorerie négative en années 2 et 3 : alerte bloquante et découvert au passif (second rapport, point D)', () => {
+    const p = projetRecette();
+    changerFiscal(p, { statut: 'micro', tva: 'franchise' });
+    p.personnel.remunerationDirigeant = 2_000;
+    const r = calculer(p);
+    const fin = r.mois.slice(12).map((m) => m.tresorerieFin);
+    expect(Math.min(...fin)).toBeLessThan(0);
+    const a = controlesBanquier(p, r);
+    expect(a.some((x) => /^tresorerie-[23]$/.test(x.code) && x.gravite === 'bloquant')).toBe(true);
+    expect(verdict(r, a).ton).toBe('negatif');
+    for (const b of r.bilans) {
+      expect(b.tresorerie).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(b.totalActif - b.totalPassif)).toBeLessThan(1);
+    }
+    expect(r.bilans[2].decouvert).toBeGreaterThan(0);
+  });
+
+  it('texte du seuil juste en micro quand le résultat est positif (point E) et sans faute (point I)', () => {
+    const p = projetRecette();
+    changerFiscal(p, { statut: 'micro', tva: 'franchise' });
+    p.personnel.remunerationDirigeant = 2_500;
+    const r = calculer(p);
+    const s = controlesBanquier(p, r).find((x) => x.code === 'seuil');
+    if (s && r.annees[0].resultatNet >= 0) expect(s.detail).not.toContain('perd de l’argent');
+    const d = diagnostic(p, r);
+    expect(d.explicationBanquier).not.toMatch(/de (avril|août|octobre)/);
+  });
+
+  it('« 25 jours par mois » donné au coach reste 25 jours (point H)', async () => {
+    const { appliquerComplements } = await import('./interview/complements');
+    const q = appliquerComplements(projetRecette(), { joursParMoisBoutique: 25 });
+    expect(q.pointsDeVente[0].joursPresence.filter((j) => j > 0).every((j) => j === 25)).toBe(true);
+    expect(Math.round(calculer(q).annees[0].ca)).toBe(71_145);
+  });
 });

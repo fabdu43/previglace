@@ -27,7 +27,8 @@ export interface Reponses {
   /** Diagnostic gratuit : budget total du matériel, état et SAV, sans détail machine par machine. */
   materielBudget: number;
   materielEtat: 'neuf' | 'occasion' | 'mixte';
-  materielSavConnu: boolean;
+  /** null = pas encore répondu (compté comme sans SAV). */
+  materielSavConnu: boolean | null;
   /** Entretien : le matériel détaillé, machine par machine (remplace le budget global). */
   materiel?: LigneMateriel[];
   travaux: number;
@@ -54,7 +55,7 @@ export const REPONSES_PAR_DEFAUT: Reponses = {
   produits: ['italienne', 'bac'],
   materielBudget: 50_000,
   materielEtat: 'neuf',
-  materielSavConnu: false,
+  materielSavConnu: null,
   travaux: 25_000,
   apport: 25_000,
   pretHonneur: 0,

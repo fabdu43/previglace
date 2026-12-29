@@ -27,6 +27,7 @@ a { color: var(--berry); }
 .small { font-size: 14px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
 .grid { display: grid; gap: 16px; }
+.grid > * { min-width: 0; }
 .g2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
 .g3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
@@ -89,9 +90,24 @@ input.mini { width: 62px; padding: 6px; text-align: right; }
 .doc section.cover, .cover { background: var(--cocoa); color: #fff; border-radius: 16px; padding: 32px; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+@page { size: A4 portrait; margin: 12mm; }
+@page paysage { size: A4 landscape; margin: 10mm; }
 @media print {
   header.top, nav.tabs, .noprint { display: none !important; }
-  .doc section { break-inside: avoid; }
+  /* Couleurs (couverture, légende, graphique) imprimées même sans l'option « graphiques d'arrière-plan ». */
+  html, body, .cover, .legend i, svg, table.t tr.tot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .doc { max-width: none; }
+  .doc section { padding: 12px 0; }
+  .doc section.cover { break-after: page; }
+  .bloc-print, .q, table.t tr { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  .scroll { overflow: visible !important; }
+  table.t { font-size: 10px; }
+  table.t th, table.t td { padding: 3px 4px; }
+  /* Plan de trésorerie : 12 mois sur une page en paysage. */
+  .paysage { page: paysage; break-before: page; }
+  .paysage table.t { font-size: 8.5px; }
+  .paysage table.t th, .paysage table.t td { padding: 2px 3px; }
   body { font-size: 12px; }
 }
 

@@ -9,6 +9,7 @@
     "start": "next start",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:navigateur": "node scripts/recette-navigateur.cjs",
     "typecheck": "tsc --noEmit",
     "postbuild": "node scripts/preparer-standalone.mjs",
     "start:prod": "node .next/standalone/server.js",

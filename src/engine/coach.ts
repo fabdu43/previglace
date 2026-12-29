@@ -49,7 +49,8 @@ export function periodeLaPlusDifficile(flux: number[], calendaires: number[]): P
   });
   if (!best) return null;
   const b = best as PeriodeDifficile;
-  b.libelle = b.debut === b.fin ? `en ${MOIS_LONGS[calendaires[b.debut]]}` : `de ${MOIS_LONGS[calendaires[b.debut]]} à ${MOIS_LONGS[calendaires[b.fin]]}`;
+  const debut = MOIS_LONGS[calendaires[b.debut]];
+  b.libelle = b.debut === b.fin ? `en ${debut}` : `${/^[aeiouy]/i.test(debut) ? 'd’' : 'de '}${debut} à ${MOIS_LONGS[calendaires[b.fin]]}`;
   return b;
 }
 

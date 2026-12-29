@@ -12,7 +12,7 @@ import { ListeNombre } from '@/components/ListeNombre';
 
 export const CLE_DIAGNOSTIC = 'previglace:diagnostic:v1';
 
-function Choix<T extends string | number | boolean>({ titre, valeur, options, onChange }: { titre: string; valeur: T; options: [T, string][]; onChange: (v: T) => void }) {
+function Choix<T extends string | number | boolean | null>({ titre, valeur, options, onChange }: { titre: string; valeur: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
       <legend style={{ fontWeight: 600, marginBottom: 6 }}>{titre}</legend>
@@ -124,7 +124,7 @@ export function Questionnaire({ children }: { children: React.ReactNode }) {
           <Nombre titre="Budget total de ton matériel" cle="materielBudget" valeur={r.materielBudget} onChange={maj('materielBudget')}
             aide={`Matériel pris en compte : ${materielPropose(r.produits, r.ambulant).map((x) => MATERIELS[x.cle].libelle.toLowerCase()).join(', ')}. Tu le détailleras machine par machine dans ton espace.`} />
           <Choix titre="Ton matériel sera plutôt…" valeur={r.materielEtat} onChange={maj('materielEtat')} options={[['neuf', 'Neuf'], ['occasion', 'D’occasion'], ['mixte', 'Un peu des deux']]} />
-          <Choix titre="Sais-tu qui le répare en cas de panne en plein été ?" valeur={r.materielSavConnu} onChange={maj('materielSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore']]} />
+          <Choix titre="Sais-tu qui le répare en cas de panne en plein été ?" valeur={r.materielSavConnu} onChange={maj('materielSavConnu')} options={[[true, 'Oui, un technicien proche'], [false, 'Pas encore'], [null, 'À préciser']]} />
           <Nombre titre="Ton apport personnel" cle="apport" valeur={r.apport} onChange={maj('apport')} zero="Aucun apport" />
           <Nombre titre="Prêt d’honneur obtenu ou demandé" cle="pretHonneur" valeur={r.pretHonneur} onChange={maj('pretHonneur')} zero="Pas de prêt d’honneur" />
           <Nombre titre="Ta rémunération mensuelle, charges comprises" cle="remuneration" valeur={r.remuneration} onChange={maj('remuneration')} zero="Rien au début" />

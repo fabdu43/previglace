@@ -83,12 +83,15 @@ export interface Bilan {
   depotsGarantie: number;
   stock: number;
   creanceTva: number;
+  /** Trésorerie positive (actif). Une trésorerie négative est présentée en découvert au passif. */
   tresorerie: number;
   totalActif: number;
   capitauxPropres: number;
   dettesFinancieres: number;
   detteFiscale: number;
   detteTva: number;
+  /** Découvert bancaire : trésorerie négative en fin d'année. */
+  decouvert: number;
   totalPassif: number;
 }
 
@@ -520,20 +523,23 @@ export function calculer(projet: Projet): ResultatPrevisionnel {
       : somme(jusque.map((l) => l.tvaCollectee - l.tvaDeductible - l.tvaVersee + l.tvaRemboursee)) - plan.tvaAvancee;
     const creanceTva = Math.max(0, -soldeTva);
     const detteTva = Math.max(0, soldeTva);
-    const totalActif = immobilisationsNettes + depots + stock + creanceTva + tresorerieFin;
+    const tresorerieActif = Math.max(0, tresorerieFin);
+    const decouvert = Math.max(0, -tresorerieFin);
+    const totalActif = immobilisationsNettes + depots + stock + creanceTva + tresorerieActif;
     return {
       annee: a.annee,
       immobilisationsNettes,
       depotsGarantie: depots,
       stock,
       creanceTva,
-      tresorerie: tresorerieFin,
+      tresorerie: tresorerieActif,
       totalActif,
       capitauxPropres,
       dettesFinancieres,
       detteFiscale,
       detteTva,
-      totalPassif: capitauxPropres + dettesFinancieres + detteFiscale + detteTva,
+      decouvert,
+      totalPassif: capitauxPropres + dettesFinancieres + detteFiscale + detteTva + decouvert,
     };
   });
 

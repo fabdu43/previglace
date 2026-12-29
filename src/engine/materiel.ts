@@ -42,7 +42,7 @@ export function controleEquipement(inv: Investissement): Alerte[] {
       gravite: 'attention',
       titre: `${inv.libelle} : prix très bas`,
       detail: `${fmt(inv.montant)}, c’est très en dessous du neuf (${fmt(ref.prixNeufMin)} à ${fmt(ref.prixNeufMax)}). Vérifie l’état, l’âge, la révision et qui assure le SAV.`,
-      banquier: `${inv.libelle} acquis ${fmt(inv.montant)}, très en dessous du prix du neuf (${fmt(ref.prixNeufMin)} à ${fmt(ref.prixNeufMax)}).`,
+      banquier: `${inv.libelle} : prix d’achat de ${fmt(inv.montant)}, très en dessous du prix du neuf (${fmt(ref.prixNeufMin)} à ${fmt(ref.prixNeufMax)}).`,
     });
   }
   if (eq.etat === 'occasion' && !eq.revisionFaite) {

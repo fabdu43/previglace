@@ -65,7 +65,12 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
             {sauvegarde === 'erreur' && erreurs.length ? `Non enregistré : ${erreurs[0]}` : LIBELLE_SAUVEGARDE[sauvegarde]}
           </span>
           {enLigne ? (
-            <form action={deconnecter} className="noprint"><button type="submit" className="btn sec sm">Me déconnecter</button></form>
+            <>
+              <button type="button" className="btn sec sm noprint" onClick={() => {
+                if (confirm('Recommencer à zéro ? Tout ton projet sera effacé : réponses, interview avec le coach, chiffres et textes du dossier. Cette action ne peut pas être annulée.')) { reinitialiser(); setOnglet('interview'); }
+              }}>Recommencer à zéro</button>
+              <form action={deconnecter} className="noprint"><button type="submit" className="btn sec sm">Me déconnecter</button></form>
+            </>
           ) : (
             <button type="button" className="btn sec sm noprint" onClick={() => { if (confirm('Revenir au projet d’exemple ? Tes modifications seront perdues.')) reinitialiser(); }}>
               Revenir à l’exemple

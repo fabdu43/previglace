@@ -98,6 +98,16 @@ export function controlesBanquier(projet: Projet, r: ResultatPrevisionnel): Aler
     a.push({ code: 'tresorerie', gravite: 'ok', titre: 'Trésorerie positive toute l’année', detail: `Au plus bas ${eur(bas.montant)} ${bas.moment}, mensualités comprises.`, banquier: `Trésorerie positive sur toute l’année 1, au plus bas ${eur(bas.montant)} ${bas.moment}.` });
   }
 
+  // Trésorerie des années 2 et 3
+  for (const annee of [2, 3] as const) {
+    const mois = r.mois.slice((annee - 1) * 12, annee * 12);
+    const pire = mois.reduce((x, m) => (m.tresorerieFin < x.tresorerieFin ? m : x), mois[0]);
+    if (pire && pire.tresorerieFin < 0) {
+      a.push({ code: `tresorerie-${annee}`, gravite: 'bloquant', titre: `Trésorerie négative en année ${annee}`, detail: `Il manque ${eur(-pire.tresorerieFin)} au plus bas, fin ${MOIS_LONGS[pire.calendaire]} de l’année ${annee} : l’activité ne dégage pas assez pour tes charges, ta rémunération et tes remboursements. Revois les charges, le prix ou le financement.`, banquier: `La trésorerie prévisionnelle devient négative en année ${annee} (${eur(pire.tresorerieFin)} au plus bas, fin ${MOIS_LONGS[pire.calendaire]}).` });
+      break;
+    }
+  }
+
   // Loyer
   const loyer = projet.pointsDeVente.filter((p) => p.actif).reduce((s, p) => s + (p.emplacement.fixeMensuel ?? 0) * 12, 0);
   if (loyer > 0 && a1.ca > 0) {
@@ -130,7 +140,7 @@ export function controlesBanquier(projet: Projet, r: ResultatPrevisionnel): Aler
     // Seuil de rentabilité : marge de sécurité
     const ps = r.seuil.caSeuil / a1.ca;
     if (!Number.isFinite(ps) || ps > 1) {
-      a.push({ code: 'seuil', gravite: 'bloquant', titre: 'Seuil de rentabilité non atteint', detail: `Il faudrait ${Number.isFinite(ps) ? eur(r.seuil.caSeuil) : 'plus de ventes que possible'} pour couvrir toutes les charges${r.fiscal.regime !== 'is' ? ' et ce que tu prélèves' : ''} : l’activité perd de l’argent en année 1.`, banquier: `Le chiffre d’affaires prévu en année 1 ne couvre pas l’ensemble des charges${r.fiscal.regime !== 'is' ? ' et des prélèvements du dirigeant' : ''}.` });
+      a.push({ code: 'seuil', gravite: 'bloquant', titre: 'Seuil de rentabilité non atteint', detail: `Il faudrait ${Number.isFinite(ps) ? eur(r.seuil.caSeuil) : 'plus de ventes que possible'} pour couvrir toutes les charges${r.fiscal.regime !== 'is' ? ' et ce que tu prélèves pour vivre' : ''}${r.fiscal.regime !== 'is' && a1.resultatNet >= 0 ? ` : l’activité est bénéficiaire (${eur(a1.resultatNet)}), mais pas assez pour te verser ce que tu as prévu.` : ' : l’activité perd de l’argent en année 1.'}`, banquier: `Le chiffre d’affaires prévu en année 1 ne couvre pas l’ensemble des charges${r.fiscal.regime !== 'is' ? ' et des prélèvements du dirigeant' : ''}.` });
     } else if (ps > SEUILS.pointMortAttention) {
       a.push({ code: 'seuil', gravite: 'attention', titre: `Point mort à ${pct(ps)} du CA prévu`, detail: `Il ne reste que ${pct(1 - ps)} de marge de sécurité : une baisse de ventes de cette taille et tu perds de l’argent. Le banquier testera un scénario prudent.`, banquier: `Le point mort est atteint à ${pct(ps)} du chiffre d’affaires prévu, soit une marge de sécurité de ${pct(1 - ps)}.` });
     }
@@ -179,6 +189,8 @@ export function verdict(r: ResultatPrevisionnel, alertes: Alerte[]): { titre: st
   if (a1.annuitesEmprunts > 0 && a1.cafDisponible < a1.annuitesEmprunts) return { titre: 'Ton projet ne rembourse pas son prêt', ton: 'negatif' };
   if (a3 && a3.resultatNet < 0) return { titre: 'Ton projet n’est pas rentable en année 3', ton: 'negatif' };
   if (tresoreriePlusBasse(r).montant < 0) return { titre: 'Ta trésorerie ne passe pas l’hiver', ton: 'negatif' };
+  const negative = r.mois.find((m) => m.tresorerieFin < 0);
+  if (negative) return { titre: `Ta trésorerie devient négative en année ${negative.annee}`, ton: 'negatif' };
   if (alertes.some((a) => a.gravite === 'bloquant')) return { titre: 'Ton projet n’est pas encore finançable : des points bloquants à corriger', ton: 'negatif' };
   if (alertes.some((a) => a.gravite === 'attention')) return { titre: 'Ton projet tient, avec des points à surveiller', ton: 'attention' };
   return { titre: 'Ton projet tient la route', ton: 'ok' };

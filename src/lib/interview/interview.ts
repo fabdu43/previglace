@@ -102,6 +102,7 @@ Montants en euros HT sauf mention TTC. Taux en décimal (0,25 = 25 %). Tableaux 
       properties: {
         clientsParMoisBoutique: { type: 'array', items: { type: 'number' }, description: 'Clients par jour moyen à la boutique, janvier à décembre.' },
         joursParSemaineBoutique: { type: 'number', description: 'Jours d’ouverture par semaine (1 à 7).' },
+        joursParMoisBoutique: { type: 'number', description: 'Jours d’ouverture par mois, si le porteur parle en jours par mois (« 25 jours par mois ») : utilise ce champ plutôt que les jours par semaine, pour garder exactement son chiffre.' },
         tvaBoutique: { type: 'number', description: 'TVA moyenne de la boutique, entre 0,055 et 0,10.' },
         caParJour: { type: 'object', description: 'CA TTC moyen par jour de présence. Clés : marches, stands, ambulant.', properties: { marches: { type: 'number' }, stands: { type: 'number' }, ambulant: { type: 'number' } } },
         emplacements: { type: 'object', description: 'Coût de l’emplacement par mode (boutique, marches, stands, ambulant) : fixeMensuel (loyer), parJour (droit de place), pctCA (part du CA, 0,08 = 8 %).',

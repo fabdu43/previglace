@@ -142,16 +142,11 @@ export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: M
 
       <section>
         <h2>Dossier financier</h2>
-        <h3>Plan de financement initial</h3>
-        <TableauPlan r={r} />
-        <h3 style={{ marginTop: 20 }}>Chiffre d’affaires et trésorerie, année 1</h3>
-        <Graphique projet={projet} r={r} />
-        <h3 style={{ marginTop: 20 }}>Compte de résultat prévisionnel</h3>
-        <div className="scroll"><TableauCR r={r} /></div>
-        <h3 style={{ marginTop: 20 }}>Plan de trésorerie, année 1</h3>
-        <div className="scroll"><TableauTresorerie r={r} /></div>
-        <h3 style={{ marginTop: 20 }}>Bilan simplifié</h3>
-        <div className="scroll"><TableauBilan r={r} /></div>
+        <div className="bloc-print"><h3>Plan de financement initial</h3><TableauPlan r={r} /></div>
+        <div className="bloc-print"><h3 style={{ marginTop: 20 }}>Chiffre d’affaires et trésorerie, année 1</h3><Graphique projet={projet} r={r} /></div>
+        <div className="bloc-print"><h3 style={{ marginTop: 20 }}>Compte de résultat prévisionnel</h3><div className="scroll"><TableauCR r={r} /></div></div>
+        <div className="bloc-print paysage"><h3 style={{ marginTop: 20 }}>Plan de trésorerie, année 1</h3><div className="scroll"><TableauTresorerie r={r} /></div></div>
+        <div className="bloc-print"><h3 style={{ marginTop: 20 }}>Bilan simplifié</h3><div className="scroll"><TableauBilan r={r} /></div></div>
       </section>
 
       <section>

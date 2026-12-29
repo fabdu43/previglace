@@ -21,6 +21,8 @@ export interface LigneMateriel {
   prixUnitaire: number;
   /** Le client sait qui le répare (SAV ou frigoriste proche) ; null = pas encore précisé (compté comme sans SAV). */
   sav: boolean | null;
+  /** Occasion : révision faite ou prévue avant l'achat, avec facture. */
+  revision?: boolean;
 }
 
 export const PRODUITS: { v: Produit; l: string }[] = [
@@ -91,7 +93,7 @@ export function materielPropose(produits: Produit[], ambulant: boolean): LigneMa
 export const totalMateriel = (l: LigneMateriel[]) => l.reduce((s, x) => s + x.nombre * x.prixUnitaire, 0);
 
 /** Diagnostic gratuit : le matériel proposé, ajusté au budget total, à l'état et au SAV déclarés. */
-export function materielDepuisBudget(produits: Produit[], ambulant: boolean, budget: number, etat: 'neuf' | 'occasion' | 'mixte', sav: boolean): LigneMateriel[] {
+export function materielDepuisBudget(produits: Produit[], ambulant: boolean, budget: number, etat: 'neuf' | 'occasion' | 'mixte', sav: boolean | null): LigneMateriel[] {
   const l = materielPropose(produits, ambulant);
   const k = budget / Math.max(1, totalMateriel(l));
   return l.map((x) => ({
@@ -117,7 +119,7 @@ export function investissementsMateriel(lignes: LigneMateriel[]): Investissement
           ? { equipement: {
               type: def.type,
               etat: x.etat,
-              revisionFaite: x.etat === 'neuf' ? undefined : false,
+              revisionFaite: x.etat === 'neuf' ? undefined : x.revision === true,
               ...(def.type === 'machine-italienne' ? { capaciteParHeure: x.etat === 'neuf' ? 240 : 120 } : {}),
               sav: x.sav === true ? 'identifie' : 'inconnu',
             } }
@@ -147,7 +149,7 @@ export function normaliserMateriel(v: unknown): LigneMateriel[] | undefined {
     if (!Number.isFinite(prix) || prix < 0 || prix > 150_000) return undefined;
     if (o.etat !== 'neuf' && o.etat !== 'occasion') return undefined;
     vues.add(o.cle);
-    l.push({ cle: o.cle, nombre, etat: o.etat, prixUnitaire: Math.round(prix), sav: o.sav === true ? true : o.sav === false ? false : null });
+    l.push({ cle: o.cle, nombre, etat: o.etat, prixUnitaire: Math.round(prix), sav: o.sav === true ? true : o.sav === false ? false : null, ...(o.etat === 'occasion' && o.revision === true ? { revision: true } : {}) });
   }
   return l;
 }

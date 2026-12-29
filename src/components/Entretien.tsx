@@ -180,7 +180,7 @@ function CarteQuestionDetail({ q, actuelle, defaut, valider }: { q: Question; ac
         <form className="row" onSubmit={(e) => { e.preventDefault(); if (nombreValide) valider(q, saisie); }}>
           {estCleListe(q.id) ? (
             <ListeNombre valeur={nombreValide ? Number(saisie.replace(/\s/g, '').replace(',', '.')) : Number(defaut)} valeurs={LISTES[q.id]}
-              onChange={(v) => setSaisie(String(v))} format={(v) => libelleValeur(q, v)} min={q.min} max={q.max} />
+              onChange={(v) => setSaisie(String(v))} onInvalide={() => setSaisie('')} format={(v) => libelleValeur(q, v)} min={q.min} max={q.max} />
           ) : (
             <>
               <input inputMode="decimal" aria-label={q.texte} value={saisie} onChange={(e) => setSaisie(e.target.value)} style={{ width: 160 }} />

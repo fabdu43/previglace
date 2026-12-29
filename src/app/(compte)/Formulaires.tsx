@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Message } from '@/components/Cadre';
-import { connecter, inscrire, motDePasseOublie, nouveauMotDePasse, type EtatFormulaire } from './actions';
+import { inscrire, motDePasseOublie, nouveauMotDePasse, type EtatFormulaire } from './actions';
 
 const vide: EtatFormulaire = {};
 
@@ -24,11 +24,23 @@ export function FormInscription({ formule }: { formule?: string }) {
   );
 }
 
-export function FormConnexion({ suite, erreurLien }: { suite?: string; erreurLien?: boolean }) {
-  const [etat, action, enCours] = useActionState(connecter, vide);
+const ERREURS_CONNEXION: Record<string, string> = {
+  lien: 'Ce lien n’est plus valide. Connecte-toi ou redemande un e-mail.',
+  identifiants: 'E-mail ou mot de passe incorrect.',
+  bloque: 'Trop d’essais. Attends 15 minutes ou utilise « Mot de passe oublié ».',
+  serveur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.',
+  origine: 'Connexion refusée : recharge la page et réessaie.',
+};
+
+/**
+ * Formulaire HTML classique envoyé à /auth/connexion : il marche même si la page est restée ouverte
+ * pendant une mise à jour du site, et même sans JavaScript.
+ */
+export function FormConnexion({ suite, erreur }: { suite?: string; erreur?: string }) {
+  const [enCours, setEnCours] = useState(false);
   return (
-    <form action={action} className="grid" style={{ gap: 12 }}>
-      <Message erreur={etat.erreur ?? (erreurLien ? 'Ce lien n’est plus valide. Connecte-toi ou redemande un e-mail.' : undefined)} />
+    <form method="post" action="/auth/connexion" className="grid" style={{ gap: 12 }} onSubmit={() => setEnCours(true)}>
+      <Message erreur={erreur ? ERREURS_CONNEXION[erreur] ?? ERREURS_CONNEXION.serveur : undefined} />
       <input type="hidden" name="suite" value={suite ?? '/app'} />
       <label className="f">E-mail<input name="email" type="email" autoComplete="email" required /></label>
       <label className="f">Mot de passe<input name="motDePasse" type="password" autoComplete="current-password" required /></label>

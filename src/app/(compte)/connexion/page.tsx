@@ -8,7 +8,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const p = await searchParams;
   return (
     <Cadre titre="Connexion">
-      <FormConnexion suite={cheminSur(p.suite)} erreurLien={p.erreur === 'lien'} />
+      <FormConnexion suite={cheminSur(p.suite)} erreur={p.erreur} />
     </Cadre>
   );
 }

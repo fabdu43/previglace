@@ -44,7 +44,10 @@ export function risquesSansSolution(projet: Projet, alertes: Alerte[], d: Diagno
   return risques(projet, alertes, d).filter((x) => !x.solutionAuto && !(projet.textes?.[cleSolution(x.code)] ?? '').trim());
 }
 
-export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: Maj; r: ResultatPrevisionnel; alertes: Alerte[]; d: DiagnosticCoach }) {
+export function Dossier({ projet, maj, r, alertes, d, nomInscription }: { projet: Projet; maj: Maj; r: ResultatPrevisionnel; alertes: Alerte[]; d: DiagnosticCoach; nomInscription?: string }) {
+  // Couverture : nom complet donné à l'inscription quand le prénom du porteur y correspond (sinon le prénom seul).
+  const p0 = (projet.porteur ?? '').trim();
+  const nomPorteur = nomInscription && (!p0 || nomInscription.toLowerCase().startsWith(p0.toLowerCase())) ? nomInscription : p0;
   const a1 = r.annees[0];
   const pret = r.prets.find((p) => p.libelle.toLowerCase().includes('bancaire'));
   const bas = tresoreriePlusBasse(r);
@@ -100,7 +103,7 @@ export function Dossier({ projet, maj, r, alertes, d }: { projet: Projet; maj: M
       <section className="cover">
         <p style={{ color: '#e7c9bb', margin: 0 }}>Dossier de financement</p>
         <h1 style={{ color: '#fff' }}>{projet.nom}</h1>
-        <p style={{ color: '#e7c9bb' }}>{projet.porteur} · {projet.ville}</p>
+        <p style={{ color: '#e7c9bb' }}>{[nomPorteur, projet.ville].filter(Boolean).join(' · ')}</p>
         <div className="grid g3" style={{ marginTop: 20 }}>
           {[['Montant demandé', eur(pret?.montant ?? 0)], ['Besoin total', eur(r.plan.totalBesoins)], ['CA année 1', keur(a1.ca)]].map(([l, v]) => (
             <div key={l} style={{ background: '#ffffff14', borderRadius: 12, padding: 12 }}>

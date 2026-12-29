@@ -281,3 +281,51 @@ export function appliquerComplements(projet: Projet, c: Complements): Projet {
   }
   return p;
 }
+
+const estLoyer = (libelle: string) => cle(libelle).includes('loyer');
+
+/**
+ * Questions du questionnaire auxquelles l'interview a déjà répondu (elles ne sont pas reposées),
+ * et compléments qu'une nouvelle réponse à ces questions remplace.
+ */
+const REMPLACE: Record<string, (c: Complements) => Complements | null> = {
+  clientsJourEte: (c) => (c.clientsParMoisBoutique ? { ...c, clientsParMoisBoutique: undefined } : null),
+  saisonniersEte: (c) => (c.etpParMois ? { ...c, etpParMois: undefined } : null),
+  remuneration: (c) => (c.remunerationDirigeant !== undefined ? { ...c, remunerationDirigeant: undefined } : null),
+  loyer: (c) => {
+    const boutique = c.emplacements?.boutique;
+    const charges = c.charges?.filter((x) => !estLoyer(x.libelle));
+    const besoins = c.besoins?.filter((x) => x.nature !== 'depot-garantie');
+    const touche = !!boutique?.fixeMensuel || charges?.length !== c.charges?.length || besoins?.length !== c.besoins?.length;
+    if (!touche) return null;
+    // Le loyer de la boutique vient alors de la réponse (emplacement de la boutique repris du questionnaire).
+    const emplacements = { ...c.emplacements };
+    delete emplacements.boutique;
+    // Le dépôt de garantie suit le loyer (2 mois) : celui de l'interview est retiré avec l'ancien loyer.
+    return { ...c, emplacements: Object.keys(emplacements).length ? emplacements : undefined, charges: charges?.length ? charges : undefined, besoins: besoins?.length ? besoins : undefined };
+  },
+  pretHonneur: (c) => {
+    const prets = c.prets?.filter((x) => !cle(x.libelle).includes('honneur'));
+    return prets && prets.length !== c.prets?.length ? { ...c, prets: prets.length ? prets : undefined } : null;
+  },
+  travaux: (c) => {
+    const inv = c.investissements?.filter((x) => !/travaux|agencement|amenagement/.test(cle(x.libelle)));
+    return inv && inv.length !== c.investissements?.length ? { ...c, investissements: inv.length ? inv : undefined } : null;
+  },
+};
+
+/** Questions déjà couvertes par les chiffres donnés pendant l'interview. */
+export function questionsCouvertes(c: Complements | undefined): string[] {
+  return c ? Object.keys(REMPLACE).filter((id) => REMPLACE[id](c) !== null) : [];
+}
+
+/**
+ * Une réponse donnée (ou changée) dans le questionnaire remplace le chiffre correspondant de l'interview :
+ * sinon l'interview le réimposerait et la réponse n'aurait aucun effet.
+ */
+export function retirerRemplaces(c: Complements, questionId: string): Complements {
+  const r = REMPLACE[questionId]?.(c);
+  if (!r) return c;
+  for (const k of Object.keys(r) as (keyof Complements)[]) if (r[k] === undefined) delete r[k];
+  return r;
+}

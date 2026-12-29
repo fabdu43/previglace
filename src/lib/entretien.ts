@@ -6,7 +6,7 @@
  * ⚠️ Les valeurs de référence proposées (« si tu ne sais pas ») sont des repères provisoires,
  * à remplacer par les références métier de PréviGlace.
  */
-import { appliquerComplements, type Complements } from './interview/complements';
+import { appliquerComplements, questionsCouvertes, retirerRemplaces, type Complements } from './interview/complements';
 import { MOIS_LONGS, type Projet } from '@/engine';
 import { PRODUITS, libelleMateriel, materielDepuisBudget, normaliserMateriel, type LigneMateriel } from './materiel';
 import { projetDepuisReponses, REPONSES_PAR_DEFAUT, type Reponses } from './diagnostic';
@@ -175,12 +175,14 @@ export function prochaineQuestion(projet: Projet): Question | null {
   const actives = questionsActives(r);
   // Une question que le client a demandé à modifier passe en premier.
   const courante = actives.find((q) => q.id === projet.entretien?.courante && !faites.has(q.id));
-  return courante ?? actives.find((q) => !faites.has(q.id)) ?? null;
+  // Les questions auxquelles l'interview a déjà répondu ne sont pas reposées.
+  const couvertes = new Set(questionsCouvertes(projet.interview?.complements as Complements | undefined));
+  return courante ?? actives.find((q) => !faites.has(q.id) && !couvertes.has(q.id)) ?? null;
 }
 
 export function avancement(projet: Projet): { faites: number; total: number } {
   const r = lireReponses(projet);
-  const faites = new Set(projet.entretien?.faites ?? []);
+  const faites = new Set([...(projet.entretien?.faites ?? []), ...questionsCouvertes(projet.interview?.complements as Complements | undefined)]);
   const qs = questionsActives(r);
   return { faites: qs.filter((q) => faites.has(q.id)).length, total: qs.length };
 }
@@ -309,7 +311,12 @@ export function repondre(projet: Projet, q: Question, valeur: unknown): Projet {
     fiscal: fiscalDepuisReponses(r),
   };
   // Les chiffres précisés pendant l'interview IA sont réappliqués : une réponse ne les efface pas.
-  if (projet.interview) nouveau = { ...appliquerComplements(nouveau, projet.interview.complements as Complements), interview: projet.interview };
+  // Les chiffres précisés pendant l'interview IA sont réappliqués, sauf celui que cette réponse remplace.
+  if (projet.interview) {
+    const complements = retirerRemplaces((projet.interview.complements ?? {}) as Complements, q.id);
+    const interview = { ...projet.interview, complements: complements as Record<string, unknown> };
+    nouveau = { ...appliquerComplements(nouveau, complements), interview };
+  }
   return { ...nouveau, entretien: { reponses: { ...r }, faites, empreinte: empreinte(nouveau) } };
 }
 

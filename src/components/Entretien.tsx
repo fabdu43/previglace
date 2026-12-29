@@ -6,6 +6,7 @@ import {
   repondre, revenirA, valeurParDefaut, type Question,
 } from '@/lib/entretien';
 import { keur } from '@/lib/format';
+import { questionsCouvertes, type Complements } from '@/lib/interview/complements';
 import { estCleListe, LISTES } from '@/lib/listes';
 import { ListeNombre } from '@/components/ListeNombre';
 import { EditeurMateriel } from '@/components/EditeurMateriel';
@@ -37,7 +38,9 @@ export function Entretien({ projet, setProjet, r, alertes, aller, nomInscription
   };
 
   const blocActuel = q ? BLOCS.findIndex((b) => b.id === q.bloc) : BLOCS.length;
-  const dejaRepondues = questionsActives(reponses).filter((x) => (projet.entretien?.faites ?? []).includes(x.id));
+  // Réponses du questionnaire, et questions auxquelles l'interview a déjà répondu (modifiables aussi ici).
+  const parInterview = new Set(questionsCouvertes(projet.interview?.complements as Complements | undefined).filter((id) => !(projet.entretien?.faites ?? []).includes(id)));
+  const dejaRepondues = questionsActives(reponses).filter((x) => (projet.entretien?.faites ?? []).includes(x.id) || parInterview.has(x.id));
 
   return (
     <div className="entretien">
@@ -78,7 +81,7 @@ export function Entretien({ projet, setProjet, r, alertes, aller, nomInscription
             <ul className="small" style={{ listStyle: 'none', padding: 0, margin: '10px 0 0' }}>
               {dejaRepondues.map((x) => (
                 <li key={x.id} className="row" style={{ justifyContent: 'space-between', borderBottom: '1px solid var(--line)', padding: '6px 0', flexWrap: 'nowrap' }}>
-                  <span><span className="mut">{x.texte}</span><br /><b style={{ whiteSpace: 'pre-wrap' }}>{x.type === 'texte' && String(reponses[x.id]).length > 140 ? `${String(reponses[x.id]).slice(0, 140)}…` : libelleValeur(x, reponses[x.id])}</b></span>
+                  <span><span className="mut">{x.texte}</span><br /><b style={{ whiteSpace: 'pre-wrap' }}>{parInterview.has(x.id) ? 'Donné pendant l’interview avec le coach' : x.type === 'texte' && String(reponses[x.id]).length > 140 ? `${String(reponses[x.id]).slice(0, 140)}…` : libelleValeur(x, reponses[x.id])}</b></span>
                   <button type="button" className="btn sec sm" onClick={() => { setProjet(revenirA(projet, x.id)); setDernier(null); }}>Modifier</button>
                 </li>
               ))}

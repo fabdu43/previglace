@@ -45,10 +45,17 @@ export function etatBlocs(projet: Projet): Record<string, 'fait' | 'en-cours' | 
   const faites = new Set(projet.entretien?.faites ?? []);
   const actives = new Set(questionsActives(lireReponses(projet)).map((q) => q.id as string));
   const out: Record<string, 'fait' | 'en-cours' | ''> = {};
+  const c = (iv.complements ?? {}) as Complements;
+  // Blocs sans question dans le questionnaire : faits dès que le chiffre est enregistré ou que le coach a pris une note
+  // (ex. repère de coût matière accepté sans le marquer fait : l'interview restait à 10/11).
+  const sansQuestion: Record<string, boolean> = {
+    matiere: c.tauxMatiere !== undefined || !!iv.notes.matiere,
+    demarrage: !!c.besoins?.length || !!iv.notes.demarrage,
+  };
   for (const b of BLOCS_INTERVIEW) {
     const qs = QUESTIONS_DU_BLOC[b.id].filter((q) => actives.has(q));
     const repondues = qs.filter((q) => faites.has(q)).length;
-    out[b.id] = iv.blocs[b.id] === 'fait' || (qs.length > 0 && repondues === qs.length) ? 'fait'
+    out[b.id] = iv.blocs[b.id] === 'fait' || (qs.length > 0 && repondues === qs.length) || sansQuestion[b.id] ? 'fait'
       : iv.blocs[b.id] === 'en-cours' || repondues > 0 ? 'en-cours' : '';
   }
   return out;

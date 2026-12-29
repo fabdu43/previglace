@@ -108,7 +108,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
         {onglet === 'hypotheses' && <Hypotheses projet={projet} maj={maj} />}
         {onglet === 'coach' && <Coach projet={projet} setProjet={setProjet} r={r} d={d} />}
         {onglet === 'assistant' && <Assistant projet={projet} />}
-        {onglet === 'dossier' && <Dossier projet={projet} maj={maj} r={r} alertes={alertes} d={d} />}
+        {onglet === 'dossier' && <Dossier projet={projet} maj={maj} r={r} alertes={alertes} d={d} nomInscription={nomInscription} />}
         {expireLe && (
           <p className="small mut noprint" style={{ marginTop: 30 }}>
             {formule && <>Formule {FORMULES[formule].nom}. </>}Ton accès est ouvert jusqu’au {new Date(expireLe).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}.

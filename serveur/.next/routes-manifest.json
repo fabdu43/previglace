@@ -28,7 +28,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "vfefb9e3"
+          "value": "veb9710e"
         }
       ],
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
@@ -38,7 +38,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "vfefb9e3"
+          "value": "veb9710e"
         }
       ],
       "regex": "^/_next/data(?:/(.*))(?:/)?$"
@@ -82,6 +82,12 @@
       "namedRegex": "^/api/entretien(?:/)?$"
     },
     {
+      "page": "/api/erreur-client",
+      "regex": "^/api/erreur\\-client(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/erreur\\-client(?:/)?$"
+    },
+    {
       "page": "/api/interview",
       "regex": "^/api/interview(?:/)?$",
       "routeKeys": {},
@@ -104,6 +110,12 @@
       "regex": "^/auth/connexion(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/auth/connexion(?:/)?$"
+    },
+    {
+      "page": "/auth/inscription",
+      "regex": "^/auth/inscription(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/inscription(?:/)?$"
     },
     {
       "page": "/auth/verifier",
@@ -190,5 +202,5 @@
     "pathHeader": "x-nextjs-rewritten-path",
     "queryHeader": "x-nextjs-rewritten-query"
   },
-  "deploymentId": "vfefb9e3"
+  "deploymentId": "veb9710e"
 }

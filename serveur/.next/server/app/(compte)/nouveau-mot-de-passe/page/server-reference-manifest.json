@@ -1,15 +1,5 @@
 {
   "node": {
-    "60f987b77207df0481ee090f455e82de15803f17f9": {
-      "workers": {
-        "app/(compte)/nouveau-mot-de-passe/page": {
-          "moduleId": 74830,
-          "async": false
-        }
-      },
-      "exportedName": "inscrire",
-      "filename": "src/app/(compte)/actions.ts"
-    },
     "60e59f683cf5a34dc351989d364549a068033c6d6a": {
       "workers": {
         "app/(compte)/nouveau-mot-de-passe/page": {

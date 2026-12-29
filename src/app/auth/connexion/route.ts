@@ -2,19 +2,19 @@ import { type NextRequest } from 'next/server';
 import { authentifier, ouvrirSession } from '@/lib/auth/session';
 import { ipClient } from '@/lib/config';
 import { journaliser } from '@/lib/journal';
-import { cheminSur, origineAcceptee, redirectionInterne } from '@/lib/redirection';
+import { cheminSur, origineAcceptee, reponseFormulaire } from '@/lib/redirection';
 
 /**
- * Connexion par un formulaire HTML classique (pas une « server action »).
- * Le 27/12 et le 29/12, le navigateur a affiché « This page couldn't load » après l'envoi :
- * le 27, la connexion avait réussi et l'erreur est venue de la réponse jointe à la redirection ;
- * le 29, aucun POST n'est arrivé (plantage côté navigateur, cause non établie). Une action
- * périmée après une mise à jour est une autre cause possible. Un formulaire classique qui
- * répond par une redirection 303 évite ces trois cas.
+ * Connexion par une route classique (plus de « server action », voir useEnvoi).
+ * Pannes reproduites le 29/12 sur l'ancienne version (server action) :
+ * - 27/12 : connexion réussie, puis une erreur en affichant /app DANS la réponse de l'action
+ *   → écran « This page couldn't load ». Ici, /app est chargé ensuite par une vraie navigation.
+ * - 29/12 : envoi perdu sur le réseau du téléphone (aucun POST reçu) → même écran.
+ *   Ici, useEnvoi renvoie tout seul tant que le réseau ou le serveur ne répond pas.
  */
 export async function POST(req: NextRequest) {
   let suite = '/app';
-  const retour = (erreur: string) => redirectionInterne(`/connexion?erreur=${erreur}${suite !== '/app' ? `&suite=${encodeURIComponent(suite)}` : ''}`, 303);
+  const retour = (erreur: string) => reponseFormulaire(req, `/connexion?erreur=${erreur}${suite !== '/app' ? `&suite=${encodeURIComponent(suite)}` : ''}`, erreur === 'serveur');
   try {
     // Formulaire envoyé depuis un autre site : refusé.
     if (!origineAcceptee(req)) return retour('origine');
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const r = await authentifier(email, motDePasse, await ipClient());
     if (!r.ok) return retour(r.raison === 'bloque' ? 'bloque' : 'identifiants');
     await ouvrirSession(r.id);
-    return redirectionInterne(suite, 303);
+    return reponseFormulaire(req, suite);
   } catch (e) {
     console.error('Connexion impossible', e);
     await journaliser('connexion', e);

@@ -7,7 +7,7 @@ import { FormPaiement, type OffrePaiement } from './FormPaiement';
 
 export const metadata = { title: 'Paiement · PréviGlace' };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ formule?: string; changer?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ formule?: string; changer?: string; erreur?: string }> }) {
   if (modeDemo) redirect('/app');
   const { utilisateur, acces, deja } = await utilisateurEtAcces();
   if (!utilisateur) redirect('/connexion?suite=/paiement');
@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
   }
   if (offres.length === 0) redirect('/app');
 
-  const { formule: demandee, changer } = await searchParams;
+  const { formule: demandee, changer, erreur } = await searchParams;
   // Formule déjà choisie (sur le site ou après le diagnostic) : on ne la redemande pas, on passe au paiement.
   const dejaChoisie = !changer && estFormule(demandee) && offres.some((o) => o.id === demandee);
   const choix = estFormule(demandee) && offres.some((o) => o.id === demandee) ? demandee : offres.find((o) => o.id === 'coaching')?.id ?? offres[0].id;
@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ f
     <Cadre titre={titre} large>
       {deja && <p className="mut">Tu as la formule {FORMULES[deja.formule].nom} : ce que tu as déjà payé est déduit.</p>}
       {!deja && !acces.ok && acces.raison === 'expire' && <p className="mut">Ton accès précédent est arrivé à son terme : tu peux le renouveler ici.</p>}
-      <FormPaiement offres={dejaChoisie ? offres.filter((o) => o.id === choix) : offres} choixInitial={choix} troisFoisPossible={paiement3FoisActif()} seule={dejaChoisie} />
+      <FormPaiement offres={dejaChoisie ? offres.filter((o) => o.id === choix) : offres} choixInitial={choix} troisFoisPossible={paiement3FoisActif()} seule={dejaChoisie} erreur={erreur} />
     </Cadre>
   );
 }

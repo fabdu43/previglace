@@ -101,8 +101,9 @@ export async function utilisateurConnecte(): Promise<Utilisateur | null> {
 export async function fermerSession() {
   const store = await cookies();
   const jeton = store.get(COOKIE_SESSION)?.value;
-  if (jeton) await executer('DELETE FROM sessions WHERE id_hash = ?', [empreinteJeton(jeton)]);
+  // Le cookie est effacé même si la base ne répond pas.
   store.delete(COOKIE_SESSION);
+  if (jeton) await executer('DELETE FROM sessions WHERE id_hash = ?', [empreinteJeton(jeton)]);
 }
 
 // ---------- Liens par e-mail ----------

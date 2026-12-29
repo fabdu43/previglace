@@ -7,7 +7,7 @@ import { Dossier } from '@/components/Dossier';
 import { Entretien } from '@/components/Entretien';
 import { Hypotheses } from '@/components/Hypotheses';
 import { Previsionnel } from '@/components/Previsionnel';
-import { deconnecter } from '@/app/(compte)/actions';
+import { BoutonDeconnexion } from '@/app/(compte)/Formulaires';
 import { calculer, controlesBanquier, diagnostic, type Projet } from '@/engine';
 import { CLE_DIAGNOSTIC } from '@/app/diagnostic/Questionnaire';
 import { FORMULES, type Formule } from '@/lib/formules';
@@ -69,7 +69,7 @@ export function Espace({ enLigne, expireLe, formule, lienVisio, nomInscription }
               <button type="button" className="btn sec sm noprint" onClick={() => {
                 if (confirm('Recommencer à zéro ? Tout ton projet sera effacé : réponses, interview avec le coach, chiffres et textes du dossier. Cette action ne peut pas être annulée.')) { reinitialiser(); setOnglet('interview'); }
               }}>Recommencer à zéro</button>
-              <form action={deconnecter} className="noprint"><button type="submit" className="btn sec sm">Me déconnecter</button></form>
+              <BoutonDeconnexion />
             </>
           ) : (
             <button type="button" className="btn sec sm noprint" onClick={() => { if (confirm('Revenir au projet d’exemple ? Tes modifications seront perdues.')) reinitialiser(); }}>

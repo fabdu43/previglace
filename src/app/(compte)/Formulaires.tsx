@@ -1,26 +1,26 @@
 'use client';
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
 import { Message } from '@/components/Cadre';
-import { motDePasseOublie, nouveauMotDePasse, type EtatFormulaire } from './actions';
+import { useEnvoi } from '@/lib/useEnvoi';
 
-const vide: EtatFormulaire = {};
+/*
+ * Tous ces formulaires sont de vrais <form method="post"> envoyés à une route /auth/… :
+ * sans JavaScript le navigateur les envoie lui-même ; avec JavaScript, useEnvoi les envoie
+ * et réessaie tout seul si le réseau ou le serveur ne répond pas. Plus aucune « server action ».
+ */
 
 const ERREURS_INSCRIPTION: Record<string, string> = {
   incomplet: 'Indique au moins ton prénom et ton e-mail.',
   email: 'Adresse e-mail invalide.',
   motdepasse: 'Choisis un mot de passe d’au moins 8 caractères.',
   existe: 'Un compte existe déjà avec cet e-mail. Connecte-toi.',
-  serveur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.',
-  origine: 'Inscription refusée : recharge la page et réessaie.',
 };
 
-/** Formulaire HTML classique envoyé à /auth/inscription (voir FormConnexion). */
 export function FormInscription({ formule, erreur }: { formule?: string; erreur?: string }) {
-  const [enCours, setEnCours] = useState(false);
+  const e = useEnvoi(ERREURS_INSCRIPTION, { erreur });
   return (
-    <form method="post" action="/auth/inscription" className="grid" style={{ gap: 12 }} onSubmit={() => setEnCours(true)}>
-      <Message erreur={erreur ? ERREURS_INSCRIPTION[erreur] ?? ERREURS_INSCRIPTION.serveur : undefined} />
+    <form method="post" action="/auth/inscription" className="grid" style={{ gap: 12 }} onSubmit={e.onSubmit}>
+      <Message erreur={e.erreur} info={e.info} />
       <input type="hidden" name="formule" value={formule ?? ''} />
       <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <label className="f">Prénom<input name="prenom" autoComplete="given-name" required /></label>
@@ -28,57 +28,69 @@ export function FormInscription({ formule, erreur }: { formule?: string; erreur?
       </div>
       <label className="f">E-mail<input name="email" type="email" autoComplete="email" required /></label>
       <label className="f">Mot de passe (8 caractères minimum)<input name="motDePasse" type="password" autoComplete="new-password" minLength={8} required /></label>
-      <button className="btn" type="submit" disabled={enCours}>{enCours ? 'Création…' : 'Créer mon compte et passer au paiement'}</button>
+      <button className="btn" type="submit" disabled={e.occupe}>{e.occupe ? 'Création…' : 'Créer mon compte et passer au paiement'}</button>
       <p className="small mut">Déjà un compte ? <Link href="/connexion">Connecte-toi</Link>.</p>
     </form>
   );
 }
 
 const ERREURS_CONNEXION: Record<string, string> = {
-  lien: 'Ce lien n’est plus valide. Connecte-toi ou redemande un e-mail.',
+  lien: 'Ce lien n’est plus valide (il a peut-être déjà servi). Connecte-toi ou redemande un e-mail.',
   identifiants: 'E-mail ou mot de passe incorrect.',
   bloque: 'Trop d’essais. Attends 15 minutes ou utilise « Mot de passe oublié ».',
-  serveur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.',
-  origine: 'Connexion refusée : recharge la page et réessaie.',
 };
 
-/**
- * Formulaire HTML classique envoyé à /auth/connexion : il marche même si la page est restée ouverte
- * pendant une mise à jour du site, et même sans JavaScript.
- */
 export function FormConnexion({ suite, erreur }: { suite?: string; erreur?: string }) {
-  const [enCours, setEnCours] = useState(false);
+  const e = useEnvoi(ERREURS_CONNEXION, { erreur });
   return (
-    <form method="post" action="/auth/connexion" className="grid" style={{ gap: 12 }} onSubmit={() => setEnCours(true)}>
-      <Message erreur={erreur ? ERREURS_CONNEXION[erreur] ?? ERREURS_CONNEXION.serveur : undefined} />
+    <form method="post" action="/auth/connexion" className="grid" style={{ gap: 12 }} onSubmit={e.onSubmit}>
+      <Message erreur={e.erreur} info={e.info} />
       <input type="hidden" name="suite" value={suite ?? '/app'} />
       <label className="f">E-mail<input name="email" type="email" autoComplete="email" required /></label>
       <label className="f">Mot de passe<input name="motDePasse" type="password" autoComplete="current-password" required /></label>
-      <button className="btn" type="submit" disabled={enCours}>{enCours ? 'Connexion…' : 'Me connecter'}</button>
+      <button className="btn" type="submit" disabled={e.occupe}>{e.occupe ? 'Connexion…' : 'Me connecter'}</button>
       <p className="small mut"><Link href="/mot-de-passe-oublie">Mot de passe oublié ?</Link> · Pas encore de compte ? <Link href="/inscription">Inscris-toi</Link>.</p>
     </form>
   );
 }
 
-export function FormOubli() {
-  const [etat, action, enCours] = useActionState(motDePasseOublie, vide);
+const MESSAGES_OUBLI: Record<string, string> = {
+  envoye: 'Si un compte existe avec cette adresse, tu vas recevoir un e-mail pour choisir un nouveau mot de passe.',
+};
+
+export function FormOubli({ erreur, info }: { erreur?: string; info?: string }) {
+  const e = useEnvoi(MESSAGES_OUBLI, { erreur, info });
   return (
-    <form action={action} className="grid" style={{ gap: 12 }}>
-      <Message {...etat} />
+    <form method="post" action="/auth/mot-de-passe-oublie" className="grid" style={{ gap: 12 }} onSubmit={e.onSubmit}>
+      <Message erreur={e.erreur} info={e.info} />
       <label className="f">E-mail<input name="email" type="email" autoComplete="email" required /></label>
-      <button className="btn" type="submit" disabled={enCours}>Recevoir le lien</button>
+      <button className="btn" type="submit" disabled={e.occupe}>{e.occupe ? 'Envoi…' : 'Recevoir le lien'}</button>
     </form>
   );
 }
 
-export function FormNouveauMotDePasse({ jeton }: { jeton: string }) {
-  const [etat, action, enCours] = useActionState(nouveauMotDePasse, vide);
+const ERREURS_NOUVEAU: Record<string, string> = {
+  motdepasse: 'Choisis un mot de passe d’au moins 8 caractères.',
+};
+
+export function FormNouveauMotDePasse({ jeton, erreur }: { jeton: string; erreur?: string }) {
+  const e = useEnvoi(ERREURS_NOUVEAU, { erreur });
   return (
-    <form action={action} className="grid" style={{ gap: 12 }}>
-      <Message {...etat} />
+    <form method="post" action="/auth/nouveau-mot-de-passe" className="grid" style={{ gap: 12 }} onSubmit={e.onSubmit}>
+      <Message erreur={e.erreur} info={e.info} />
       <input type="hidden" name="jeton" value={jeton} />
       <label className="f">Nouveau mot de passe<input name="motDePasse" type="password" autoComplete="new-password" minLength={8} required /></label>
-      <button className="btn" type="submit" disabled={enCours}>Enregistrer</button>
+      <button className="btn" type="submit" disabled={e.occupe}>{e.occupe ? 'Enregistrement…' : 'Enregistrer'}</button>
+    </form>
+  );
+}
+
+/** Bouton « Me déconnecter » de l'espace client. */
+export function BoutonDeconnexion() {
+  const e = useEnvoi({});
+  return (
+    <form method="post" action="/auth/deconnexion" className="noprint" onSubmit={e.onSubmit}>
+      <button type="submit" className="btn sec sm" disabled={e.occupe}>{e.occupe ? 'Déconnexion…' : 'Me déconnecter'}</button>
     </form>
   );
 }

@@ -34,3 +34,14 @@ export function origineAcceptee(req: { headers: Headers; nextUrl: { origin: stri
   if (!o || o === 'null') return true;
   return o === originePublique(req) || /^https:\/\/(www\.)?previglace\.fr$/.test(o) || o === req.nextUrl.origin;
 }
+
+/**
+ * Réponse d'un formulaire envoyé à une route /auth/… :
+ * - envoi classique du navigateur (sans JavaScript) : redirection 303 vers `chemin` ;
+ * - envoi par useEnvoi (en-tête x-envoi: js) : { aller: chemin } en JSON, et un statut 503 quand
+ *   `reessayer` est vrai (panne passagère) pour que le navigateur renvoie tout seul.
+ */
+export function reponseFormulaire(req: { headers: Headers }, chemin: string, reessayer = false): Response {
+  if (req.headers.get('x-envoi') === 'js') return Response.json({ aller: chemin }, { status: reessayer ? 503 : 200, headers: { 'cache-control': 'no-store' } });
+  return redirectionInterne(chemin, 303);
+}

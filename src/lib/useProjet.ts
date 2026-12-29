@@ -2,7 +2,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { projetExemple, type Projet } from '@/engine';
 import { completerProjet } from './projet';
-import { enregistrerProjet } from '@/app/app/actions';
+
+/**
+ * Envoie le projet à /api/projet. Réseau coupé ou serveur en redémarrage : nouvel essai après 2, 5, 10, 20
+ * puis 30 s (tant que la page est ouverte), et dès que l'appareil retrouve du réseau.
+ */
+async function enregistrer(id: string, projet: Projet, annule: () => boolean): Promise<{ ok: boolean; erreurs?: string[] }> {
+  const delais = [2000, 5000, 10000, 20000];
+  for (let i = 0; ; i++) {
+    try {
+      const res = await fetch('/api/projet', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, projet }), credentials: 'same-origin', cache: 'no-store' });
+      if (res.status === 401) return { ok: false, erreurs: ['Ta session a expiré : reconnecte-toi pour enregistrer.'] };
+      if (res.status < 500) return await res.json();
+    } catch {
+      /* réseau coupé : nouvel essai */
+    }
+    if (annule()) return { ok: true };
+    await new Promise<void>((ok) => {
+      const fin = () => { clearTimeout(t); window.removeEventListener('online', fin); ok(); };
+      const t = setTimeout(fin, delais[i] ?? 30000);
+      window.addEventListener('online', fin);
+    });
+    if (annule()) return { ok: true };
+  }
+}
 
 const CLE = 'previglace:projet:v1';
 
@@ -43,16 +66,19 @@ export function useProjet(enLigne?: { id: string; projet: Projet }) {
       return;
     }
     setSauvegarde('en-cours');
+    // Une modification plus récente annule l'envoi en attente (c'est elle qui sera enregistrée).
+    let annule = false;
     const t = setTimeout(async () => {
       try {
-        const r = await enregistrerProjet(enLigne.id, projet);
+        const r = await enregistrer(enLigne.id, projet, () => annule);
+        if (annule) return;
         setSauvegarde(r.ok ? 'enregistre' : 'erreur');
         setErreurs(r.erreurs ?? []);
       } catch {
-        setSauvegarde('erreur');
+        if (!annule) setSauvegarde('erreur');
       }
     }, 1000);
-    return () => clearTimeout(t);
+    return () => { annule = true; clearTimeout(t); };
   }, [projet, charge, enLigne]);
 
   /** Modifie une copie du projet (style « brouillon »). */

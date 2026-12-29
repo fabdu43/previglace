@@ -1,0 +1,3 @@
+{
+  "/auth/mot-de-passe-oublie/route": "app/auth/mot-de-passe-oublie/route.js"
+}

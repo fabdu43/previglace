@@ -28,7 +28,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "veb9710e"
+          "value": "v154adb8"
         }
       ],
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
@@ -38,7 +38,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "veb9710e"
+          "value": "v154adb8"
         }
       ],
       "regex": "^/_next/data(?:/(.*))(?:/)?$"
@@ -94,6 +94,12 @@
       "namedRegex": "^/api/interview(?:/)?$"
     },
     {
+      "page": "/api/projet",
+      "regex": "^/api/projet(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/projet(?:/)?$"
+    },
+    {
       "page": "/api/stripe/webhook",
       "regex": "^/api/stripe/webhook(?:/)?$",
       "routeKeys": {},
@@ -106,16 +112,46 @@
       "namedRegex": "^/app(?:/)?$"
     },
     {
+      "page": "/auth/ancienne-action",
+      "regex": "^/auth/ancienne\\-action(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/ancienne\\-action(?:/)?$"
+    },
+    {
       "page": "/auth/connexion",
       "regex": "^/auth/connexion(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/auth/connexion(?:/)?$"
     },
     {
+      "page": "/auth/deconnexion",
+      "regex": "^/auth/deconnexion(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/deconnexion(?:/)?$"
+    },
+    {
       "page": "/auth/inscription",
       "regex": "^/auth/inscription(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/auth/inscription(?:/)?$"
+    },
+    {
+      "page": "/auth/mot-de-passe-oublie",
+      "regex": "^/auth/mot\\-de\\-passe\\-oublie(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/mot\\-de\\-passe\\-oublie(?:/)?$"
+    },
+    {
+      "page": "/auth/nouveau-mot-de-passe",
+      "regex": "^/auth/nouveau\\-mot\\-de\\-passe(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/nouveau\\-mot\\-de\\-passe(?:/)?$"
+    },
+    {
+      "page": "/auth/paiement",
+      "regex": "^/auth/paiement(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/paiement(?:/)?$"
     },
     {
       "page": "/auth/verifier",
@@ -202,5 +238,5 @@
     "pathHeader": "x-nextjs-rewritten-path",
     "queryHeader": "x-nextjs-rewritten-query"
   },
-  "deploymentId": "veb9710e"
+  "deploymentId": "v154adb8"
 }

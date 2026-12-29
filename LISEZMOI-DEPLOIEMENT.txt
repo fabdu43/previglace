@@ -1,1 +1,1 @@
-# Branche de déploiement : site compilé depuis main (eb9710e). Ne pas modifier à la main.
+# Branche de déploiement : site compilé depuis main (154adb8). Ne pas modifier à la main.

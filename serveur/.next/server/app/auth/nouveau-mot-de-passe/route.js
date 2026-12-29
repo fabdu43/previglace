@@ -1,0 +1,12 @@
+var R=require("../../../chunks/[turbopack]_runtime.js")("server/app/auth/nouveau-mot-de-passe/route.js")
+R.c("server/chunks/[externals]__1i41s0dyaap6l._.js")
+R.c("server/chunks/[root-of-the-server]__1l1106r-r0dkm._.js")
+R.c("server/chunks/node_modules_next_dist_0_-2xzwmvoxok._.js")
+R.c("server/chunks/node_modules_next_dist_esm_build_templates_app-route_1mxri3qol2byg.js")
+R.c("server/chunks/[root-of-the-server]__1pi-us-sbliba._.js")
+R.c("server/chunks/node_modules_next_dist_1g3187w6qdch4._.js")
+R.c("server/chunks/node_modules_next_0nsc7yfhpt8kn._.js")
+R.c("server/chunks/_0gtfvc0blv9t6._.js")
+R.c("server/chunks/1oeh_server_app_auth_nouveau-mot-de-passe_route_actions_mjs_1y0l697f-p5uk._.js")
+R.m(70753)
+module.exports=R.m(70753).exports

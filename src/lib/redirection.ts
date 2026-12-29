@@ -27,3 +27,10 @@ export function originePublique(req: { headers: Headers; nextUrl: { origin: stri
   if (['localhost', '127.0.0.1'].includes(req.nextUrl.hostname)) return req.nextUrl.origin;
   return 'https://previglace.fr';
 }
+
+/** Formulaire ou rapport envoyé depuis ce site (en-tête Origin absent ou identique). Remplace la protection des server actions. */
+export function origineAcceptee(req: { headers: Headers; nextUrl: { origin: string; hostname: string } }): boolean {
+  const o = req.headers.get('origin');
+  if (!o || o === 'null') return true;
+  return o === originePublique(req) || /^https:\/\/(www\.)?previglace\.fr$/.test(o) || o === req.nextUrl.origin;
+}

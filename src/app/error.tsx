@@ -1,9 +1,10 @@
 'use client';
 import { useEffect } from 'react';
+import { signalerErreur } from '@/lib/signalerErreur';
 
 /** Page d'erreur en français (remplace « This page couldn't load » de Next). */
 export default function Erreur({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { console.error(error); }, [error]);
+  useEffect(() => { console.error(error); signalerErreur(error, `page d’erreur${error.digest ? ` (${error.digest})` : ''} : `); }, [error]);
   return (
     <main className="wrap" style={{ padding: '48px 20px', maxWidth: 560 }}>
       <h1>Oups, la page n’a pas pu s’afficher</h1>

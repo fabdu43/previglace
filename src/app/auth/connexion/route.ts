@@ -2,7 +2,7 @@ import { type NextRequest } from 'next/server';
 import { authentifier, ouvrirSession } from '@/lib/auth/session';
 import { ipClient } from '@/lib/config';
 import { journaliser } from '@/lib/journal';
-import { cheminSur, originePublique, redirectionInterne } from '@/lib/redirection';
+import { cheminSur, origineAcceptee, redirectionInterne } from '@/lib/redirection';
 
 /**
  * Connexion par un formulaire HTML classique (pas une « server action »).
@@ -15,8 +15,7 @@ export async function POST(req: NextRequest) {
   const retour = (erreur: string) => redirectionInterne(`/connexion?erreur=${erreur}${suite !== '/app' ? `&suite=${encodeURIComponent(suite)}` : ''}`, 303);
   try {
     // Formulaire envoyé depuis un autre site : refusé.
-    const origine = req.headers.get('origin');
-    if (origine && origine !== 'null' && origine !== originePublique(req) && !origine.endsWith('://previglace.fr') && !origine.endsWith('://www.previglace.fr')) return retour('origine');
+    if (!origineAcceptee(req)) return retour('origine');
     const f = await req.formData();
     suite = cheminSur(f.get('suite'));
     const email = String(f.get('email') ?? '').trim();

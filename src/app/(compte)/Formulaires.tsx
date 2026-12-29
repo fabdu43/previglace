@@ -2,15 +2,25 @@
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { Message } from '@/components/Cadre';
-import { inscrire, motDePasseOublie, nouveauMotDePasse, type EtatFormulaire } from './actions';
+import { motDePasseOublie, nouveauMotDePasse, type EtatFormulaire } from './actions';
 
 const vide: EtatFormulaire = {};
 
-export function FormInscription({ formule }: { formule?: string }) {
-  const [etat, action, enCours] = useActionState(inscrire, vide);
+const ERREURS_INSCRIPTION: Record<string, string> = {
+  incomplet: 'Indique au moins ton prénom et ton e-mail.',
+  email: 'Adresse e-mail invalide.',
+  motdepasse: 'Choisis un mot de passe d’au moins 8 caractères.',
+  existe: 'Un compte existe déjà avec cet e-mail. Connecte-toi.',
+  serveur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.',
+  origine: 'Inscription refusée : recharge la page et réessaie.',
+};
+
+/** Formulaire HTML classique envoyé à /auth/inscription (voir FormConnexion). */
+export function FormInscription({ formule, erreur }: { formule?: string; erreur?: string }) {
+  const [enCours, setEnCours] = useState(false);
   return (
-    <form action={action} className="grid" style={{ gap: 12 }}>
-      <Message {...etat} />
+    <form method="post" action="/auth/inscription" className="grid" style={{ gap: 12 }} onSubmit={() => setEnCours(true)}>
+      <Message erreur={erreur ? ERREURS_INSCRIPTION[erreur] ?? ERREURS_INSCRIPTION.serveur : undefined} />
       <input type="hidden" name="formule" value={formule ?? ''} />
       <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <label className="f">Prénom<input name="prenom" autoComplete="given-name" required /></label>

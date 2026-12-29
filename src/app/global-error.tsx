@@ -1,7 +1,10 @@
 'use client';
+import { useEffect } from 'react';
+import { signalerErreur } from '@/lib/signalerErreur';
 
 /** Dernier recours, si la mise en page elle-même ne peut pas s'afficher. */
 export default function ErreurGlobale({ error }: { error: Error & { digest?: string } }) {
+  useEffect(() => { signalerErreur(error, `erreur globale${error.digest ? ` (${error.digest})` : ''} : `); }, [error]);
   return (
     <html lang="fr">
       <body style={{ fontFamily: 'system-ui, sans-serif', padding: '48px 20px', maxWidth: 560, margin: '0 auto', color: '#3b2418' }}>

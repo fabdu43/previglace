@@ -1,15 +1,5 @@
 {
   "node": {
-    "602989b0a877a6a47f28244348c7700388c7439a36": {
-      "workers": {
-        "app/(compte)/inscription/page": {
-          "moduleId": 13481,
-          "async": false
-        }
-      },
-      "exportedName": "connecter",
-      "filename": "src/app/(compte)/actions.ts"
-    },
     "60f987b77207df0481ee090f455e82de15803f17f9": {
       "workers": {
         "app/(compte)/inscription/page": {

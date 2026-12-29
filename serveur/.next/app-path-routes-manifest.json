@@ -10,6 +10,7 @@
   "/api/interview/route": "/api/interview",
   "/api/stripe/webhook/route": "/api/stripe/webhook",
   "/app/page": "/app",
+  "/auth/connexion/route": "/auth/connexion",
   "/auth/verifier/route": "/auth/verifier",
   "/cgv/page": "/cgv",
   "/diagnostic/page": "/diagnostic",

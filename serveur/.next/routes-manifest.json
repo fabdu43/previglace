@@ -28,7 +28,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "v95e125c"
+          "value": "vfefb9e3"
         }
       ],
       "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))?(?:/)?$"
@@ -38,7 +38,7 @@
       "headers": [
         {
           "key": "x-nextjs-deployment-id",
-          "value": "v95e125c"
+          "value": "vfefb9e3"
         }
       ],
       "regex": "^/_next/data(?:/(.*))(?:/)?$"
@@ -98,6 +98,12 @@
       "regex": "^/app(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/app(?:/)?$"
+    },
+    {
+      "page": "/auth/connexion",
+      "regex": "^/auth/connexion(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/auth/connexion(?:/)?$"
     },
     {
       "page": "/auth/verifier",
@@ -184,5 +190,5 @@
     "pathHeader": "x-nextjs-rewritten-path",
     "queryHeader": "x-nextjs-rewritten-query"
   },
-  "deploymentId": "v95e125c"
+  "deploymentId": "vfefb9e3"
 }

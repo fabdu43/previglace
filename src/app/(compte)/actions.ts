@@ -4,6 +4,7 @@ import { authentifier, changerMotDePasse, consommerJetonEmail, creerJetonEmail, 
 import { ipClient, urlSite } from '@/lib/config';
 import { emails, envoyerEmail } from '@/lib/email';
 import { cheminSur } from '@/lib/redirection';
+import { journaliser } from '@/lib/journal';
 
 export type EtatFormulaire = { erreur?: string; info?: string };
 
@@ -38,6 +39,7 @@ export async function connecter(_: EtatFormulaire, f: FormData): Promise<EtatFor
   } catch (e) {
     // Une panne passagère (base de données) affiche un message au lieu d'une page d'erreur.
     console.error('Connexion impossible', e);
+    await journaliser('connexion', e);
     return { erreur: 'Le serveur n’a pas répondu. Réessaie dans quelques secondes.' };
   }
   redirect(cheminSur(f.get('suite')));
